@@ -1,0 +1,20 @@
+{# Expects `product` in context. Used on index.html and products.html. #}
+<a href="/shop/{{ product.id }}" class="product-card d-block text-decoration-none">
+  <div class="thumb">
+    {% if product.stock == 0 %}
+      <span class="badge-outofstock">Out of stock</span>
+    {% elif product.stock <= low_stock_threshold %}
+      <span class="badge-lowstock">Low stock</span>
+    {% endif %}
+    {% if product.image_urls %}
+      <img src="{{ product.image_urls[0] }}" alt="{{ product.name }}" loading="lazy">
+    {% else %}
+      <span>No image yet</span>
+    {% endif %}
+  </div>
+  <div class="body">
+    <div class="category-label">{{ product.category }}</div>
+    <div class="name">{{ product.name }}</div>
+    <div class="price">{{ product.price|currency }}</div>
+  </div>
+</a>

@@ -1,0 +1,106 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Settings — Admin{% endblock %}
+
+{% block admin_content %}
+<div class="admin-page-header">
+  <div>
+    <p class="eyebrow mb-1">Configuration</p>
+    <h2 class="mb-0">Store settings</h2>
+  </div>
+</div>
+
+<p class="text-body-secondary mb-4" style="max-width:620px;">
+  These details drive the storefront's branding — the name in the navbar, the homepage headline, footer text, and contact info. Changes may take up to 30 seconds to appear on the live site.
+</p>
+
+<div id="settings-error" class="alert alert-danger d-none small" role="alert" style="max-width:620px;"></div>
+<div id="settings-success" class="alert alert-success d-none small" role="alert" style="max-width:620px;">Settings saved.</div>
+
+{% if current_settings %}
+<form id="settings-form" style="max-width:620px;">
+  <div class="mb-3">
+    <label for="s-store-name">Store name</label>
+    <input type="text" id="s-store-name" class="form-control" required maxlength="80" value="{{ current_settings.store_name }}">
+  </div>
+
+  <div class="mb-3">
+    <label for="s-tagline">Tagline</label>
+    <input type="text" id="s-tagline" class="form-control" maxlength="140" value="{{ current_settings.tagline }}">
+    <div class="form-text">Short line shown near the homepage headline and in page titles.</div>
+  </div>
+
+  <div class="mb-3">
+    <label for="s-hero-headline">Homepage headline</label>
+    <input type="text" id="s-hero-headline" class="form-control" maxlength="200" value="{{ current_settings.hero_headline }}">
+  </div>
+
+  <div class="mb-3">
+    <label for="s-hero-subtext">Homepage subtext</label>
+    <textarea id="s-hero-subtext" class="form-control" rows="2" maxlength="300">{{ current_settings.hero_subtext }}</textarea>
+  </div>
+
+  <div class="mb-3">
+    <label for="s-footer-about">Footer "about" text</label>
+    <textarea id="s-footer-about" class="form-control" rows="2" maxlength="400">{{ current_settings.footer_about }}</textarea>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label for="s-contact-email">Contact email</label>
+      <input type="email" id="s-contact-email" class="form-control" maxlength="150" value="{{ current_settings.contact_email }}">
+    </div>
+    <div class="col-md-3">
+      <label for="s-contact-phone">Contact phone</label>
+      <input type="text" id="s-contact-phone" class="form-control" maxlength="40" value="{{ current_settings.contact_phone }}">
+    </div>
+    <div class="col-md-3">
+      <label for="s-currency-symbol">Currency symbol</label>
+      <input type="text" id="s-currency-symbol" class="form-control" required maxlength="5" value="{{ current_settings.currency_symbol }}">
+    </div>
+  </div>
+
+  <div class="section-divider" style="margin:2rem 0 1.25rem;"><span class="eyebrow">Contact &amp; social</span></div>
+  <p class="text-body-secondary small mb-3">Shown on the storefront's Contact page and footer. Leave any of these blank to hide that option from customers.</p>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label for="s-whatsapp-number">WhatsApp number</label>
+      <input type="text" id="s-whatsapp-number" class="form-control" maxlength="20"
+             placeholder="e.g. 15551234567 (country code, digits only)" value="{{ current_settings.whatsapp_number }}">
+      <div class="form-text">Include country code, digits only, no + or spaces — e.g. <code>15551234567</code>, not <code>+1 (555) 123-4567</code>.</div>
+    </div>
+    <div class="col-md-6">
+      <label for="s-instagram-url">Instagram URL</label>
+      <input type="url" id="s-instagram-url" class="form-control" maxlength="200"
+             placeholder="https://instagram.com/yourstore" value="{{ current_settings.instagram_url }}">
+    </div>
+  </div>
+
+  <div class="section-divider" style="margin:2rem 0 1.25rem;"><span class="eyebrow">Integrations</span></div>
+
+  <div class="mb-3">
+    <label for="s-order-webhook-url">Order confirmation webhook URL</label>
+    <input type="url" id="s-order-webhook-url" class="form-control" maxlength="500"
+           placeholder="https://your-automation.example.com/webhook" value="{{ current_settings.order_webhook_url }}">
+    <div class="form-text">
+      Optional. When an admin confirms an order, its details (customer name, phone, address, items, total) are
+      POSTed here as JSON — point this at a Zapier/Make/n8n workflow (or your own service) to trigger a WhatsApp
+      message, payment link, or anything else. Leave blank to disable. See DOCUMENTATION.md for the exact payload shape.
+    </div>
+  </div>
+
+  <button type="submit" id="settings-submit" class="btn btn-accent mt-4">Save settings</button>
+</form>
+{% else %}
+<div class="state-panel">
+  <div class="icon-mark">⚠️</div>
+  <h3>Settings unavailable</h3>
+  <p class="text-body-secondary">Check that Firebase credentials are configured correctly.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/admin/settings.js"></script>
+{% endblock %}

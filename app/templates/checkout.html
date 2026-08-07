@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout — {{ store_settings().store_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <p class="eyebrow mb-2">Checkout</p>
+  <h1 class="mb-4" style="font-size:1.8rem;">Delivery details</h1>
+
+  <div class="row g-5">
+    <div class="col-lg-7">
+      <div id="checkout-error" class="alert alert-danger d-none" role="alert"></div>
+
+      <form id="checkout-form" novalidate>
+        <div class="mb-3">
+          <label for="customer-name">Full name</label>
+          <input type="text" class="form-control" id="customer-name" name="name" required minlength="1" maxlength="150">
+        </div>
+        <div class="mb-3">
+          <label for="customer-phone">Phone number</label>
+          <input type="tel" class="form-control" id="customer-phone" name="phone" required minlength="7" maxlength="20" placeholder="+1 555 123 4567">
+        </div>
+        <div class="mb-4">
+          <label for="customer-address">Delivery address</label>
+          <textarea class="form-control" id="customer-address" name="address" rows="3" required minlength="5" maxlength="1000"></textarea>
+        </div>
+
+        <div class="cod-banner mb-4">This store accepts Cash on Delivery only — you'll pay in cash when your order arrives.</div>
+
+        <button type="submit" id="checkout-submit" class="btn btn-accent w-100">Place order (Cash on Delivery)</button>
+      </form>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="summary-card">
+        <div class="eyebrow mb-3">Order summary</div>
+        <div id="checkout-items" class="mb-3"></div>
+        <hr style="border-color:var(--color-line);">
+        <div class="d-flex justify-content-between mt-2">
+          <span class="fw-semibold">Total</span>
+          <span class="price" id="checkout-total">{{ 0|currency }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/checkout.js"></script>
+{% endblock %}

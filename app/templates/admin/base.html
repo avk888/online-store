@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Admin — {{ store_settings().store_name }}{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+  <link href="/static/css/admin.css" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a href="/admin" class="brand">{{ store_settings().store_name }} Admin</a>
+      <nav>
+        <a href="/admin" class="admin-nav-link {% if request.url.path == '/admin' %}active{% endif %}">Dashboard</a>
+        <a href="/admin/products" class="admin-nav-link {% if request.url.path.startswith('/admin/products') %}active{% endif %}">Products</a>
+        <a href="/admin/orders" class="admin-nav-link {% if request.url.path.startswith('/admin/orders') %}active{% endif %}">Orders</a>
+        <a href="/admin/settings" class="admin-nav-link {% if request.url.path.startswith('/admin/settings') %}active{% endif %}">Settings</a>
+        <a href="/shop" class="admin-nav-link" target="_blank" rel="noopener">View storefront ↗</a>
+      </nav>
+      <div class="admin-user">
+        <div>{{ admin.email }}</div>
+        <button type="button" id="admin-logout-btn" class="btn btn-sm btn-link p-0 mt-2" style="color:rgba(255,255,255,0.7);">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      {% block admin_content %}{% endblock %}
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/admin/common.js"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

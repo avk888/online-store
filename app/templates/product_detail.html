@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} — {{ store_settings().store_name }}{% endblock %}
+{% block meta_description %}{{ product.description[:150] }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <nav class="small mb-4">
+    <a href="/shop">Shop</a> <span class="text-body-secondary">/</span>
+    <a href="/shop?category={{ product.category }}">{{ product.category|capitalize }}</a> <span class="text-body-secondary">/</span>
+    <span class="text-body-secondary">{{ product.name }}</span>
+  </nav>
+
+  <div class="row g-5">
+    <!-- Images -->
+    <div class="col-lg-6">
+      {% if product.image_urls and product.image_urls|length > 0 %}
+      <div id="productCarousel" class="carousel slide rounded overflow-hidden border" data-bs-ride="false">
+        <div class="carousel-inner">
+          {% for img in product.image_urls %}
+          <div class="carousel-item {% if loop.first %}active{% endif %}">
+            <img src="{{ img }}" class="d-block w-100" style="aspect-ratio:3/4;object-fit:cover;" alt="{{ product.name }} — image {{ loop.index }}">
+          </div>
+          {% endfor %}
+        </div>
+        {% if product.image_urls|length > 1 %}
+        <button class="carousel-control-prev" type="button" data-bs-target="#productCarousel" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#productCarousel" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Next</span>
+        </button>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="thumb rounded" style="aspect-ratio:3/4;">
+        <span>No images yet</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Details -->
+    <div class="col-lg-6">
+      <p class="eyebrow mb-2">{{ product.category }}</p>
+      <h1 class="mb-2" style="font-size:2rem;">{{ product.name }}</h1>
+      <p class="price mb-3" style="font-size:1.4rem;">{{ product.price|currency }}</p>
+
+      {% if product.stock == 0 %}
+        <p class="text-danger fw-semibold mb-4">Out of stock</p>
+      {% elif product.stock <= low_stock_threshold %}
+        <p class="fw-semibold mb-4" style="color:var(--color-gold);">Only {{ product.stock }} left</p>
+      {% endif %}
+
+      <p class="text-body-secondary mb-4">{{ product.description }}</p>
+
+      {% if product.stock > 0 %}
+      {% if product.variant_name and product.variant_options %}
+      <div class="mb-3">
+        <div class="eyebrow mb-2">Select {{ product.variant_name }}</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for opt in product.variant_options %}
+            <button type="button" class="swatch-chip js-variant-chip" data-variant="{{ opt }}">{{ opt }}</button>
+          {% endfor %}
+        </div>
+        <div id="pd-variant-error" class="text-danger small mt-2 d-none">Please select a {{ product.variant_name|lower }}.</div>
+      </div>
+      {% endif %}
+
+      <div class="mb-4">
+        <div class="eyebrow mb-2">Quantity</div>
+        <div class="qty-stepper">
+          <button type="button" id="pd-qty-decrement" aria-label="Decrease quantity">−</button>
+          <input type="text" id="pd-qty-input" value="1" readonly aria-label="Quantity">
+          <button type="button" id="pd-qty-increment" aria-label="Increase quantity">+</button>
+        </div>
+      </div>
+
+      <button type="button" id="pd-add-to-cart" class="btn btn-accent w-100 w-md-auto">Add to cart</button>
+      {% else %}
+      <button type="button" class="btn btn-accent w-100 w-md-auto" disabled>Out of stock</button>
+      {% endif %}
+
+      <div class="cod-banner mt-4">Cash on Delivery — pay when your order arrives.</div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="product-data">
+{{ product_json|safe }}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/product-detail.js"></script>
+{% endblock %}

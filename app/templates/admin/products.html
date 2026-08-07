@@ -1,0 +1,92 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Products — Admin{% endblock %}
+
+{% block admin_content %}
+<div class="admin-page-header">
+  <div>
+    <p class="eyebrow mb-1">Catalog</p>
+    <h2 class="mb-0">Products</h2>
+  </div>
+  <a href="/admin/products/new" class="btn btn-accent">Add product</a>
+</div>
+
+<form method="get" class="mb-4" style="max-width:320px;">
+  <input type="search" name="search" placeholder="Search products…" class="form-control"
+         value="{{ search or '' }}">
+</form>
+
+{% if products %}
+<table class="admin-table">
+  <thead>
+    <tr>
+      <th></th>
+      <th>Name</th>
+      <th>Category</th>
+      <th>Price</th>
+      <th>Stock</th>
+      <th>Status</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody id="products-table-body">
+    {% for product in products %}
+    <tr data-product-id="{{ product.id }}">
+      <td>
+        <div class="admin-thumb">
+          {% if product.image_urls %}
+            <img src="{{ product.image_urls[0] }}" alt="{{ product.name }}">
+          {% else %}
+            <span style="font-size:0.6rem;color:var(--color-ink-soft);">—</span>
+          {% endif %}
+        </div>
+      </td>
+      <td class="fw-semibold">{{ product.name }}</td>
+      <td class="category-label">{{ product.category }}</td>
+      <td>{{ product.price|currency }}</td>
+      <td>{{ product.stock }}</td>
+      <td>
+        <span class="status-pill {{ 'active' if product.active else 'inactive' }}">
+          {{ "Active" if product.active else "Inactive" }}
+        </span>
+      </td>
+      <td>
+        <div class="d-flex gap-2">
+          <a href="/admin/products/{{ product.id }}/edit" class="icon-action-btn">Edit</a>
+          {% if product.active %}
+          <button type="button" class="icon-action-btn danger js-delete-product" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}">Delete</button>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if total > limit %}
+<nav class="d-flex justify-content-center mt-4">
+  <ul class="pagination">
+    <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+      <a class="page-link" href="?{{ query_string(page=page-1) }}">Previous</a>
+    </li>
+    <li class="page-item disabled"><span class="page-link">Page {{ page }} of {{ ((total - 1) // limit) + 1 }}</span></li>
+    <li class="page-item {% if not has_next %}disabled{% endif %}">
+      <a class="page-link" href="?{{ query_string(page=page+1) }}">Next</a>
+    </li>
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="state-panel">
+  <div class="icon-mark">🧵</div>
+  <h3>No products yet</h3>
+  <p class="text-body-secondary">Add your first piece to get the storefront going.</p>
+  <a href="/admin/products/new" class="btn btn-accent mt-2">Add product</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/admin/products.js"></script>
+{% endblock %}

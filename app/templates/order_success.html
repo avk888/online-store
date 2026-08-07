@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Order placed — {{ store_settings().store_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  {% if order %}
+  <div class="state-panel">
+    <div class="icon-mark">✓</div>
+    <h2 class="mb-2">Order placed</h2>
+    <p class="text-body-secondary mb-4">Thank you, {{ order.customer.name }}. We'll call you at {{ order.customer.phone }} to confirm delivery.</p>
+
+    <div class="summary-card d-inline-block text-start mx-auto" style="max-width:420px; position:static;">
+      <div class="d-flex justify-content-between small mb-2">
+        <span class="text-body-secondary">Order ID</span>
+        <span class="fw-semibold">{{ order.id }}</span>
+      </div>
+      {% for item in order.items %}
+      <div class="d-flex justify-content-between small mb-2">
+        <span>{{ item.product_name }}{% if item.variant %} · {{ item.variant }}{% endif %} × {{ item.quantity }}</span>
+        <span>{{ (item.unit_price * item.quantity)|currency }}</span>
+      </div>
+      {% endfor %}
+      <hr style="border-color:var(--color-line);">
+      <div class="d-flex justify-content-between mt-2">
+        <span class="fw-semibold">Total (Cash on Delivery)</span>
+        <span class="price">{{ order.total_amount|currency }}</span>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <a href="/shop" class="btn btn-accent">Continue shopping</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="state-panel">
+    <div class="icon-mark">🧾</div>
+    <h2 class="mb-2">We couldn't find that order</h2>
+    <p class="text-body-secondary mb-4">The order link may be incorrect or has expired.</p>
+    <a href="/shop" class="btn btn-accent">Back to shop</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

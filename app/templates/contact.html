@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set store = store_settings() %}
+
+{% block title %}Contact us — {{ store.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <p class="eyebrow mb-2">Get in touch</p>
+  <h1 class="mb-3" style="font-size:2rem;">Contact us</h1>
+  <p class="text-body-secondary mb-5" style="max-width:520px;">
+    Questions about an order, a product, or anything else — reach us however's easiest for you.
+  </p>
+
+  <div class="row g-4" style="max-width:720px;">
+    {% if store.whatsapp_number %}
+    <div class="col-md-6">
+      <div class="summary-card h-100" style="position:static;">
+        <div class="eyebrow mb-2">WhatsApp</div>
+        <p class="text-body-secondary small mb-3">Fastest way to reach us for order questions.</p>
+        <a href="{{ store.whatsapp_link }}" target="_blank" rel="noopener" class="btn btn-accent w-100">Chat on WhatsApp</a>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if store.contact_phone %}
+    <div class="col-md-6">
+      <div class="summary-card h-100" style="position:static;">
+        <div class="eyebrow mb-2">Phone</div>
+        <p class="text-body-secondary small mb-3">Call us during business hours.</p>
+        <a href="tel:{{ store.contact_phone }}" class="btn btn-outline-accent w-100">{{ store.contact_phone }}</a>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if store.contact_email %}
+    <div class="col-md-6">
+      <div class="summary-card h-100" style="position:static;">
+        <div class="eyebrow mb-2">Email</div>
+        <p class="text-body-secondary small mb-3">For queries, complaints, or anything detailed.</p>
+        <a href="mailto:{{ store.contact_email }}" class="btn btn-outline-accent w-100">{{ store.contact_email }}</a>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if store.instagram_url %}
+    <div class="col-md-6">
+      <div class="summary-card h-100" style="position:static;">
+        <div class="eyebrow mb-2">Instagram</div>
+        <p class="text-body-secondary small mb-3">Follow along for new arrivals.</p>
+        <a href="{{ store.instagram_url }}" target="_blank" rel="noopener" class="btn btn-outline-accent w-100">Visit our Instagram</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if not (store.whatsapp_number or store.contact_phone or store.contact_email or store.instagram_url) %}
+  <div class="state-panel">
+    <div class="icon-mark">📇</div>
+    <h3>Contact details coming soon</h3>
+    <p class="text-body-secondary">The store hasn't added contact details yet.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

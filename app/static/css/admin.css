@@ -1,0 +1,242 @@
+/* =============================================================================
+   Admin panel — sidebar layout + data tables.
+   Loaded in addition to style.css (shares the same design tokens).
+   ============================================================================= */
+
+.admin-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.admin-sidebar {
+  width: 230px;
+  flex: 0 0 230px;
+  background: var(--color-ink);
+  color: #fff;
+  padding: 1.5rem 1.1rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.admin-sidebar .brand {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: #fff;
+  display: block;
+  margin-bottom: 2rem;
+}
+
+.admin-sidebar .admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--radius-sm);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.88rem;
+  font-weight: 500;
+  margin-bottom: 0.2rem;
+}
+.admin-sidebar .admin-nav-link:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.admin-sidebar .admin-nav-link.active {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.admin-sidebar .admin-user {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+  padding: 2.2rem 2.5rem 4rem;
+}
+
+.admin-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+/* Stat cards */
+.stat-card {
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  padding: 1.3rem 1.5rem;
+}
+.stat-card .value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+}
+.stat-card .label {
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Tables */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.admin-table th {
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-soft);
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-bg);
+}
+.admin-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+.admin-table tr:last-child td {
+  border-bottom: none;
+}
+.admin-table tr:hover td {
+  background: rgba(123, 45, 66, 0.03);
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.status-pill.pending { background: #f4ece5; color: var(--color-gold); }
+.status-pill.confirmed { background: #e7efe4; color: var(--color-sage); }
+.status-pill.cancelled { background: #f5e5e2; color: var(--color-danger); }
+.status-pill.active { background: #e7efe4; color: var(--color-sage); }
+.status-pill.inactive { background: #ece9e6; color: var(--color-ink-soft); }
+
+.admin-thumb {
+  width: 44px;
+  height: 56px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.icon-action-btn {
+  background: none;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.7rem;
+  font-size: 0.78rem;
+  color: var(--color-ink-soft);
+}
+.icon-action-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.icon-action-btn.danger:hover {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+/* Image upload dropzone */
+.image-dropzone {
+  border: 1.5px dashed var(--color-line);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  color: var(--color-ink-soft);
+  font-size: 0.85rem;
+}
+.image-dropzone:hover {
+  border-color: var(--color-accent-soft);
+}
+
+.image-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.image-preview-item {
+  position: relative;
+  aspect-ratio: 3/4;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+}
+.image-preview-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-preview-item .remove-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(34, 31, 38, 0.75);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+@media (max-width: 900px) {
+  .admin-shell {
+    flex-direction: column;
+  }
+  .admin-sidebar {
+    width: 100%;
+    flex: none;
+    height: auto;
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.2rem;
+  }
+  .admin-sidebar nav {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .admin-sidebar .admin-user {
+    display: none;
+  }
+  .admin-main {
+    padding: 1.5rem;
+  }
+}
