@@ -52,13 +52,12 @@ def _collection():
 def list_products(
     category: Optional[str] = None,
     search: Optional[str] = None,
-    variant: Optional[str] = None,
     page: int = 1,
     limit: int = 12,
     include_inactive: bool = False,
 ) -> ProductListResponse:
     """
-    List products with optional category/variant/search filters and pagination.
+    List products with optional category/search filters and pagination.
 
     NOTE: Firestore's `.offset()` re-reads and discards skipped documents
     server-side, so it's fine for a storefront's shallow page depths but not
@@ -74,8 +73,6 @@ def list_products(
         query = query.where(filter=gcf.FieldFilter("active", "==", True))
     if category:
         query = query.where(filter=gcf.FieldFilter("category", "==", category))
-    if variant:
-        query = query.where(filter=gcf.FieldFilter("variant_options", "array_contains", variant))
     if search:
         search_lower = search.strip().lower()
         query = (
@@ -147,8 +144,10 @@ def decrement_stock(product_id: str, quantity: int) -> None:
     Atomically decrement stock for a single product, raising
     InsufficientStockError instead of ever going negative.
 
-    Used by order_service.confirm_order() inside a larger transaction that
-    covers all line items in an order.
+    Standalone helper for single-product stock adjustments. Order placement
+    itself uses a bespoke multi-product transaction in order_service.py
+    (since it needs to validate/decrement several products *and* create the
+    order document all atomically) rather than calling this in a loop.
     """
     client = get_firestore_client()
     doc_ref = client.collection(COLLECTION).document(product_id)
@@ -162,6 +161,28 @@ def decrement_stock(product_id: str, quantity: int) -> None:
         if current_stock < quantity:
             raise InsufficientStockError(product_id, quantity, current_stock)
         transaction.update(doc_ref, {"stock": current_stock - quantity, "updated_at": utc_now()})
+
+    _txn(client.transaction())
+
+
+def restore_stock(product_id: str, quantity: int) -> None:
+    """
+    Atomically add stock back to a single product -- used when a
+    reserved-but-not-fulfilled order is cancelled. Standalone helper; order
+    cancellation itself uses a bespoke multi-product transaction in
+    order_service.py so restoring stock and flipping the order's status
+    happen atomically together.
+    """
+    client = get_firestore_client()
+    doc_ref = client.collection(COLLECTION).document(product_id)
+
+    @gcf.transactional
+    def _txn(transaction: gcf.Transaction):
+        snapshot = doc_ref.get(transaction=transaction)
+        if not snapshot.exists:
+            raise ProductNotFoundError(product_id)
+        current_stock = snapshot.get("stock") or 0
+        transaction.update(doc_ref, {"stock": current_stock + quantity, "updated_at": utc_now()})
 
     _txn(client.transaction())
 

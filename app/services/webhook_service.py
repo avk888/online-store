@@ -1,20 +1,28 @@
 """
-Order-confirmed webhook.
+Order webhooks.
 
-When an admin confirms an order, this optionally POSTs the order's details
-to an admin-configured URL (Admin -> Settings -> Order confirmation
-webhook). This app does not integrate with WhatsApp/SMS/email directly --
-that would mean hardcoding a specific vendor (Twilio, Meta's WhatsApp
-Business API, etc.) and its credentials. Instead, this webhook is a plain
-integration point: point it at something like a Zapier/Make/n8n workflow,
-or your own small service, and have *that* send the WhatsApp message,
-handle payment-link generation, or whatever else the order lifecycle
-should trigger next. See DOCUMENTATION for the payload shape and example
-downstream setups.
+Two events fire (both best-effort, background-task delivery -- see below):
+
+  - "order.placed"    -- fired right after checkout, while the order is
+                          still pending. Useful for notifying an admin
+                          immediately that a new order needs review.
+  - "order.confirmed" -- fired when an admin confirms an order. Useful for
+                          notifying the customer their order is confirmed
+                          and following up on delivery address / payment.
+
+This app does not integrate with WhatsApp/SMS/email directly -- that would
+mean hardcoding a specific vendor (Twilio, Meta's WhatsApp Business API,
+etc.) and its credentials. Instead, this webhook is a plain integration
+point: point it at a Zapier/Make/n8n workflow, or your own small service,
+and have *that* send the WhatsApp message. See DOCUMENTATION.md for the
+payload shape and example downstream setups.
 
 Fire-and-forget by design: a failing or slow webhook must never block or
-fail the order confirmation itself (see how this is called from
-app/routes/admin.py via FastAPI's BackgroundTasks).
+fail order placement/confirmation. Both routes that trigger these call them
+via FastAPI's BackgroundTasks (see app/routes/orders.py and
+app/routes/admin.py), so the HTTP response to the customer/admin returns
+immediately regardless of how the webhook delivery goes -- any failure is
+only ever logged, never raised back up.
 """
 
 import logging
@@ -29,9 +37,13 @@ logger = logging.getLogger(__name__)
 WEBHOOK_TIMEOUT_SECONDS = 10.0
 
 
-def _build_payload(order: Order) -> dict:
+def _build_payload(event: str, order: Order, settings) -> dict:
+    order_confirmation_url = ""
+    if settings.public_base_url:
+        order_confirmation_url = f"{settings.public_base_url}/order-success?order_id={order.id}"
+
     return {
-        "event": "order.confirmed",
+        "event": event,
         "order": {
             "id": order.id,
             "status": order.status.value,
@@ -45,7 +57,7 @@ def _build_payload(order: Order) -> dict:
                 {
                     "product_id": item.product_id,
                     "product_name": item.product_name,
-                    "variant": item.variant,
+                    "selected_variants": item.selected_variants,
                     "quantity": item.quantity,
                     "unit_price": item.unit_price,
                 }
@@ -54,34 +66,42 @@ def _build_payload(order: Order) -> dict:
             "created_at": order.created_at.isoformat(),
             "updated_at": order.updated_at.isoformat(),
         },
+        "store": {
+            "whatsapp_support_url": settings.whatsapp_link,
+            "order_confirmation_url": order_confirmation_url,
+        },
     }
 
 
-async def send_order_confirmed_webhook(order: Order) -> None:
-    """
-    Best-effort delivery: logs and swallows any failure (timeout, DNS
-    error, non-2xx response, etc.) rather than raising, since this runs as
-    a background task after the order confirmation has already succeeded
-    and returned to the admin.
-    """
+async def _send(event: str, order: Order) -> None:
     settings = get_settings()
     url = settings.order_webhook_url
     if not url:
         return  # no webhook configured -- nothing to do
 
-    payload = _build_payload(order)
+    payload = _build_payload(event, order, settings)
 
     try:
         async with httpx.AsyncClient(timeout=WEBHOOK_TIMEOUT_SECONDS) as client:
             response = await client.post(url, json=payload)
             if response.status_code >= 400:
                 logger.warning(
-                    "Order webhook for order %s returned %s: %s",
-                    order.id, response.status_code, response.text[:500],
+                    "Order webhook (%s) for order %s returned %s: %s",
+                    event, order.id, response.status_code, response.text[:500],
                 )
             else:
-                logger.info("Order webhook delivered for order %s (status %s)", order.id, response.status_code)
+                logger.info("Order webhook (%s) delivered for order %s (status %s)", event, order.id, response.status_code)
     except httpx.HTTPError as exc:
-        logger.warning("Order webhook delivery failed for order %s: %s", order.id, exc)
+        logger.warning("Order webhook (%s) delivery failed for order %s: %s", event, order.id, exc)
     except Exception:
-        logger.exception("Unexpected error sending order webhook for order %s", order.id)
+        logger.exception("Unexpected error sending order webhook (%s) for order %s", event, order.id)
+
+
+async def send_order_placed_webhook(order: Order) -> None:
+    """Fired right after checkout succeeds, while the order is pending."""
+    await _send("order.placed", order)
+
+
+async def send_order_confirmed_webhook(order: Order) -> None:
+    """Fired when an admin confirms an order."""
+    await _send("order.confirmed", order)

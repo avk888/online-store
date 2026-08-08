@@ -128,6 +128,34 @@ def admin_edit_product_page(request: Request, product_id: str, admin: Admin = De
     )
 
 
+@router.get("/orders/pending", response_class=HTMLResponse)
+def admin_pending_orders_page(request: Request, admin: Admin = Depends(require_admin_page), page: int = 1):
+    """
+    A focused queue for working through orders that need a decision --
+    every pending order, full line-item detail visible without expanding
+    anything, Confirm/Reject side by side. Complements the general
+    /admin/orders list (which covers all statuses with a filter dropdown).
+    """
+    try:
+        result = list_orders(status=OrderStatus.PENDING, page=page, limit=20)
+    except Exception:
+        logger.exception("Failed to load pending orders for admin page")
+        result = None
+
+    return templates.TemplateResponse(
+        request,
+        "admin/pending_orders.html",
+        {
+            "admin": admin,
+            "orders": result.items if result else [],
+            "total": result.total if result else 0,
+            "page": result.page if result else page,
+            "limit": result.limit if result else 20,
+            "has_next": result.has_next if result else False,
+        },
+    )
+
+
 @router.get("/orders", response_class=HTMLResponse)
 def admin_orders_page(
     request: Request,

@@ -51,25 +51,14 @@
   </div>
 
   <div class="mt-4">
-    <div class="eyebrow mb-2">Variant (optional)</div>
-    <p class="text-body-secondary small mb-2" style="max-width:520px;">
-      Give this product a selectable option — like "Size" with values S/M/L, or "Color" with Red/Blue.
-      Leave the name blank if this product doesn't need one.
+    <div class="eyebrow mb-2">Variants (optional)</div>
+    <p class="text-body-secondary small mb-2" style="max-width:560px;">
+      Add one or more independent options — e.g. "Size" with S/M/L, and separately "Color" with Red/Blue, and
+      separately "Material" with Cotton/Linen. Customers pick one value from each group you add. Leave empty if
+      this product doesn't need any.
     </p>
-    <div class="row g-2 align-items-end mb-2">
-      <div class="col-md-4">
-        <label for="pf-variant-name">Variant name</label>
-        <input type="text" id="pf-variant-name" class="form-control" maxlength="50" placeholder="e.g. Size, Color">
-      </div>
-      <div class="col-md-6">
-        <label for="pf-variant-option-input">Add option value</label>
-        <input type="text" id="pf-variant-option-input" class="form-control" maxlength="50" placeholder="e.g. Medium, Red">
-      </div>
-      <div class="col-md-2">
-        <button type="button" id="pf-variant-option-add" class="btn btn-outline-accent w-100">Add</button>
-      </div>
-    </div>
-    <div class="d-flex flex-wrap gap-2" id="pf-variant-options-list"></div>
+    <div id="pf-variant-groups"></div>
+    <button type="button" id="pf-add-variant-group" class="btn btn-outline-accent btn-sm mt-2">+ Add variant group</button>
   </div>
 
   <div class="mt-4">

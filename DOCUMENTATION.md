@@ -107,26 +107,34 @@ Fill in:
 | **Price** | In your store's currency (set in Settings) |
 | **Stock quantity** | See "Updating stock" below for what this number means over time |
 | **Visible in storefront** | Uncheck to hide a product without deleting it (e.g. while you're still writing the description) |
-| **Variant** *(optional)* | See below |
+| **Variants** *(optional, can add several)* | See below |
 | **Images** | Drag and drop, or click to browse. Every image is automatically resized and compressed server-side — upload whatever you have, don't worry about pre-resizing |
 
-### Variants (optional)
+### Variants (optional, and you can combine several)
 
-If the product comes in different options — sizes, colors, whatever — give
-the variant a **name** (e.g. "Size" or "Color") and add each **option
-value** one at a time (type a value, click Add, repeat). Customers will see
-a "Select {name}" picker on the product page.
+A product can have **zero, one, or several independent variant groups** —
+e.g. a T-shirt can have both a **Size** group (S/M/L) *and*, separately, a
+**Color** group (Black/White/Navy), and a customer has to pick one value
+from each before adding it to cart.
 
-If the product doesn't need this (e.g. a single-SKU item like a coffee
-mug), just leave the variant name blank — no picker will show up, customers
-just pick a quantity and add to cart.
+To add a group: click **"+ Add variant group"**, type a group name (e.g.
+"Size", "Color", "Material" — anything you want), then add each option
+value one at a time (type a value, click **Add value**, repeat). Click
+**"+ Add variant group"** again for a second independent group (up to 5
+groups per product, 30 values per group).
 
-**Important:** stock is tracked at the *product* level, not per variant
-value. If you list a shirt with sizes S/M/L and set stock to 20, that's 20
-total across all sizes combined, not 20 of each. If you need independent
-stock per size/color, list them as **separate products** instead (e.g.
-"Blue Shirt" and "Red Shirt" as two products) until per-variant stock is
-built (see the "Variants" note in `README.md`'s extension points).
+If the product doesn't need any of this (e.g. a single-SKU item like a
+coffee mug), just don't add any groups — no picker will show up on the
+product page, customers just pick a quantity and add to cart.
+
+**Important:** stock is tracked at the *product* level, not per
+combination of selected values. If you list a shirt with Size S/M/L and
+Color Black/White and set stock to 20, that's 20 total across every
+size-and-color combination combined, not 20 of each combination. If you
+need fully independent stock per combination (e.g. "Red is sold out but
+Blue still has plenty"), list them as **separate products** instead (e.g.
+"Shirt — Red" and "Shirt — Blue" as two products) until true per-variant
+stock is built (see the "Variants" note in `README.md`'s extension points).
 
 Click **Create product** when done. It's live on the storefront immediately.
 
@@ -148,50 +156,88 @@ The product list also shows a **Low stock** badge (products at or below 5
 units by default) on the dashboard, so you can spot what needs reordering
 without checking every product individually.
 
-**Note on how stock actually decreases automatically:** you don't need to
-manually decrement stock after every sale — that happens on its own, but
-only at a specific moment: when you **confirm** an order (see the next
-section), not when the order is placed. An order sitting as "Pending" does
-not yet reduce stock. This is intentional — see "Stock" in `README.md`'s
-design notes for why.
+### How stock decreases and recovers automatically
+
+You don't need to manually adjust stock after every sale — most of the
+time it's handled for you:
+
+- **The moment a customer checks out**, stock is reserved (deducted)
+  immediately — not when you later confirm the order. This is deliberate:
+  it stops two shoppers from both "successfully" ordering the very last
+  unit at the same time. A product's stock number on the storefront always
+  reflects what's *actually* still available to order, in real time.
+- **If you confirm the order**, nothing further happens to stock — it was
+  already reserved at checkout.
+- **If you reject/cancel an order** (whether it was still pending or
+  already confirmed), that order's stock is **added back** automatically.
+
+The one thing to be aware of: an order that's placed but never confirmed
+*or* rejected keeps its stock reserved indefinitely — there's no automatic
+expiry. That's exactly why there's a dedicated **Pending Orders** page (see
+below) — make working through it promptly part of the normal routine
+rather than letting orders sit.
 
 ---
 
-## 5. Order confirmation → webhook → WhatsApp / payment follow-up
+## 5. Order confirmation → the Pending Orders queue → webhook → WhatsApp / payment follow-up
 
-### How order status works
+### The Pending Orders queue
 
-Every order starts as **Pending** when a customer checks out. An admin then
-does one of two things from **Admin → Orders**:
+**Admin → Pending Orders** (`/admin/orders/pending`) is a dedicated,
+focused view for working through every order that's waiting on a decision
+— each shown as a card with the customer's full delivery details and every
+line item already visible (no clicking to expand), with **Confirm order**
+and **Reject & restock** side by side.
 
-- **Confirm** — atomically deducts stock for every item in the order, and
-  marks it Confirmed. This is where you'd typically call the customer or
-  message them to confirm delivery address and discuss payment (Cash on
-  Delivery).
-- **Cancel** — marks it Cancelled. Stock is never touched for a cancelled
-  order (nothing was deducted while it was Pending).
+This is separate from **Admin → All Orders**, which shows every order
+across every status (pending/confirmed/cancelled) with a filter — useful
+for looking something up, whereas Pending Orders is the page to work
+through daily.
+
+- **Confirm order** — marks it Confirmed. Stock was already reserved when
+  the customer checked out, so nothing further happens to inventory. This
+  is where you'd typically call the customer or message them to verify the
+  delivery address and confirm payment (Cash on Delivery).
+- **Reject & restock** — marks it Cancelled and **adds the reserved stock
+  back** to that product automatically. Use this for orders you can't
+  fulfill (out of the delivery area, customer unreachable, fraudulent, etc.).
+
+Both actions are also available from the **All Orders** page.
 
 ### The webhook: what it's for
 
-You asked specifically about triggering further communication (WhatsApp,
-address confirmation, payment options) **after** an order is confirmed.
+You can trigger further communication (WhatsApp, address confirmation,
+payment options) at **two points** in an order's life — configured once,
+fires automatically both times:
+
+- **`order.placed`** — fires the instant a customer completes checkout
+  (order still Pending). Useful for notifying *you* (the admin) immediately
+  that a new order needs review — e.g. a Slack/WhatsApp ping to whoever's
+  working the Pending Orders queue.
+- **`order.confirmed`** — fires when you click Confirm. Useful for
+  notifying the *customer* their order is confirmed and following up on
+  delivery address / payment.
+
 This app doesn't hardcode a WhatsApp integration directly — that would mean
 baking in one specific vendor's credentials and API (Twilio, Meta's
 WhatsApp Business Platform, etc.), which varies a lot depending on what
 you actually sign up for. Instead, there's a generic **webhook** you point
 at whatever automation tool or service you use, and *that* sends the
-actual WhatsApp message.
+actual WhatsApp message — the same URL receives both events, and your
+downstream automation branches on the `event` field.
 
 **How it works:**
 
 1. Go to **Admin → Settings → Integrations**
 2. Enter a URL in **"Order confirmation webhook URL"**
-3. Save
+3. (Recommended) Also set **"Public base URL"** in the same section to your
+   live site's address (e.g. `https://shop.example.com`) — this lets the
+   webhook payload include a working link to the order's status page
+4. Save
 
-From then on, every time an admin clicks **Confirm** on an order, the app
-sends an HTTP POST to that URL with the order's full details as JSON. This
-happens in the background — a slow or failing webhook never blocks or
-breaks the order confirmation itself.
+From then on, both events above send an HTTP POST to that URL with the
+order's full details as JSON, in the background — a slow or failing
+webhook never blocks or breaks checkout or order confirmation.
 
 ### Payload sent to your webhook
 
@@ -211,16 +257,28 @@ breaks the order confirmation itself.
       {
         "product_id": "xyz789",
         "product_name": "Classic Cotton T-Shirt",
-        "variant": "M",
+        "selected_variants": { "Size": "M", "Color": "Black" },
         "quantity": 2,
         "unit_price": 18.00
       }
     ],
     "created_at": "2026-08-07T10:15:00+00:00",
     "updated_at": "2026-08-07T10:20:00+00:00"
+  },
+  "store": {
+    "whatsapp_support_url": "https://wa.me/15551234567",
+    "order_confirmation_url": "https://shop.example.com/order-success?order_id=abc123"
   }
 }
 ```
+
+`event` is `"order.placed"` or `"order.confirmed"` depending on which
+happened. `store.whatsapp_support_url` comes from your WhatsApp number in
+Settings (empty string if not set); `store.order_confirmation_url` comes
+from combining **Public base URL** with the order's own status page (empty
+string if Public base URL isn't set). `items[].selected_variants` is an
+object mapping each variant group name to the customer's chosen value for
+that product (empty object `{}` for a product with no variants).
 
 ### What to point the webhook at
 
@@ -232,8 +290,9 @@ flexible:
   have a "Webhook" trigger and a WhatsApp action (via their WhatsApp
   Business integration, or via Twilio). No code required: create a
   scenario/zap, copy the webhook URL it gives you into Admin → Settings,
-  map the JSON fields (`order.customer.phone`, `order.customer.address`,
-  `order.total_amount`, etc.) into a WhatsApp message template.
+  branch on `event` (`order.placed` → notify you; `order.confirmed` →
+  notify the customer), map the JSON fields into a WhatsApp message
+  template.
 - **[n8n](https://n8n.io)** (self-hosted or cloud) — same idea, more
   control, still no-code/low-code.
 - **A small custom service** — if you have a WhatsApp Business API
@@ -244,29 +303,32 @@ flexible:
   option since you control the message content and any follow-up logic
   (e.g. sending a payment link).
 
-A typical message template built from this payload:
+A typical `order.confirmed` message template built from this payload:
 > Hi {{order.customer.name}}, your order #{{order.id}} for
 > {{currency}}{{order.total_amount}} is confirmed! We'll deliver to
 > {{order.customer.address}} — reply here to confirm this address is
 > correct, and let us know if you'd like to pay by cash or card on
-> delivery.
+> delivery. Track it here: {{store.order_confirmation_url}}
 
 ### Testing the webhook
 
 A free tool like [webhook.site](https://webhook.site) gives you a
 throwaway URL that shows every request it receives — paste that into
-Admin → Settings temporarily, confirm an order, and check the payload
-arrives looking like the example above before pointing it at your real
-automation.
+Admin → Settings temporarily, place a test order (checks `order.placed`)
+and confirm it (checks `order.confirmed`), and check both payloads arrive
+looking like the example above before pointing it at your real automation.
 
 ### If the webhook fails
 
 Failures are logged server-side (see `DEPLOYMENT.md`'s "Monitoring and
-logs" section for how to view them) but never surfaced to the admin as an
-error — the order confirmation itself always succeeds independently of
-whether the webhook delivered. If WhatsApp messages seem to have stopped
-going out, check the logs for `Order webhook delivery failed` or a
-non-2xx response logged against the order ID.
+logs" section for how to view them) but never surfaced as an error to the
+customer or admin — checkout and order confirmation always succeed
+independently of whether the webhook delivered. It's a genuinely parallel,
+best-effort process: if notifying the webhook about a new order fails for
+any reason, the order itself is completely unaffected, it just won't have
+triggered whatever automation you'd set up. If WhatsApp messages seem to
+have stopped going out, check the logs for `Order webhook delivery failed`
+or a non-2xx response logged against the order ID.
 
 ---
 
@@ -305,12 +367,14 @@ communicates with customers.
 | Remove an admin | Delete their doc from Firestore's `admins` collection |
 | Change store name / tagline / homepage copy | Admin → Settings |
 | Set WhatsApp / email / phone / Instagram | Admin → Settings → Contact & social |
-| Trigger WhatsApp/payment follow-up after confirming an order | Admin → Settings → Integrations → Order confirmation webhook URL |
+| Trigger WhatsApp/payment follow-up on new + confirmed orders | Admin → Settings → Integrations → Order confirmation webhook URL + Public base URL |
 | Add a product | Admin → Products → Add product |
+| Give a product multiple options (Size + Color + Material, etc.) | Product form → "+ Add variant group" (repeat per group) |
 | Hide a product without deleting it | Edit product → uncheck "Visible in storefront" |
 | Update stock | Edit product → change Stock quantity to the new total |
 | See which products are running low | Admin dashboard → Low stock section |
-| Confirm / cancel an order | Admin → Orders |
+| Work through orders needing a decision | Admin → Pending Orders |
+| Confirm / reject an order | Admin → Pending Orders (or All Orders) |
 
 ---
 

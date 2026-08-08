@@ -19,7 +19,8 @@ function renderCheckoutSummary() {
   if (list) {
     list.innerHTML = items
       .map((item) => {
-        const variantLabel = item.variant ? ` · ${escapeHtml(item.variant)}` : "";
+        const display = variantsDisplay(item.selected_variants);
+        const variantLabel = display ? ` · ${escapeHtml(display)}` : "";
         return `
           <div class="d-flex justify-content-between small mb-2">
             <span>${escapeHtml(item.name)}${variantLabel} × ${item.quantity}</span>
@@ -64,7 +65,7 @@ async function handleCheckoutSubmit(event) {
     },
     items: items.map((i) => ({
       product_id: i.product_id,
-      variant: i.variant || null,
+      selected_variants: i.selected_variants || {},
       quantity: i.quantity,
     })),
   };

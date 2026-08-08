@@ -29,6 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
       instagram_url: document.getElementById("s-instagram-url").value.trim(),
       currency_symbol: document.getElementById("s-currency-symbol").value.trim(),
       order_webhook_url: document.getElementById("s-order-webhook-url").value.trim(),
+      public_base_url: document.getElementById("s-public-base-url").value.trim(),
     };
 
     submitBtn.disabled = true;

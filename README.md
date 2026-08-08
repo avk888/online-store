@@ -85,15 +85,21 @@ CUSTOMIZATION.md                # guide for reusing this codebase for a new cust
 Products aren't assumed to have any particular kind of option. Each product
 may have:
 
-- **No variant** — just price, stock, and quantity (e.g. a coffee mug)
-- **One admin-defined variant dimension** — a name and a list of values, set
-  per-product in the admin product form: `"Size"` → `["S","M","L"]`,
-  `"Color"` → `["Red","Blue"]`, `"Format"` → `["Digital","Physical"]`, etc.
+- **No variant groups at all** — just price, stock, and quantity (e.g. a coffee mug)
+- **One or more independent variant groups** — each a name and a list of
+  values, set per-product in the admin product form: `"Size"` →
+  `["S","M","L"]`, and separately `"Color"` → `["Red","Blue"]`, and
+  separately `"Material"` → `["Cotton","Linen"]`, all on the same product.
+  A customer picks one value from *each* group before adding to cart.
 
-This intentionally doesn't support a full variant matrix (e.g. Size *and*
-Color as separate SKUs with independent stock) — stock is tracked at the
-product level. That covers the common single-axis case simply; a true
-SKU-matrix system would be a reasonable future extension if you need it.
+This intentionally still tracks stock at the **product** level, not per
+combination of selected values — e.g. a shirt with Size and Color groups
+and 20 units in stock has 20 total across every Size × Color combination
+combined, not 20 of each combination. That covers "this product comes in
+these options" simply; a true per-combination SKU matrix (independent
+stock per Size+Color pair) would need a bigger data model change (a
+`variants` subcollection with its own stock counts) — a reasonable future
+extension if a store needs it.
 
 ## Store branding
 
@@ -436,9 +442,13 @@ Zapier/Make/n8n) and contact details (WhatsApp/phone/email/Instagram) — see
 
 - **Cart:** no customer accounts, so the cart lives in browser localStorage
   (`static/js/cart.js`) and is posted once to `POST /api/orders` at checkout.
-- **Stock:** deducted only when an admin *confirms* an order (atomic
-  Firestore transaction — see `order_service.confirm_order`), never at
-  checkout time, so unconfirmed orders don't hold inventory hostage.
+- **Stock:** deducted atomically the moment an order is *placed* (checkout),
+  not deferred to admin confirmation — this reserves inventory immediately
+  so concurrent shoppers can't both "successfully" order the same last
+  unit. If an order is later cancelled/rejected (from pending or from
+  confirmed), its stock is restored. See `order_service.py` and the
+  Pending Orders admin page (`/admin/orders/pending`), which is meant to
+  keep that queue moving so reserved-but-undecided stock doesn't pile up.
 - **Search:** Firestore has no full-text search; `product_service.list_products`
   does a prefix match against a lowercased `name_lower` field. For
   substring/fuzzy search at scale, plug in Algolia/Typesense/Elasticsearch.
@@ -448,21 +458,27 @@ Zapier/Make/n8n) and contact details (WhatsApp/phone/email/Instagram) — see
 - **Soft delete:** deleting a product marks it `active = false` rather than
   removing the Firestore doc, so historical orders referencing it stay
   intact.
-- **Variants:** single-dimension only (see "Product variants" above) — a
-  full SKU matrix with per-combination stock would need a bigger data model
-  change (a `variants` subcollection with its own stock counts).
+- **Variants:** each product may have zero or more independent variant
+  groups (Size, Color, Material, ...) — see "Product variants" above.
+  Stock is still tracked at the product level, not per combination; a full
+  SKU matrix would need a bigger data model change (a `variants`
+  subcollection with its own stock counts).
 - **Credentials:** resolved in this priority order (see
   `app/firebase/firebase_config.py`): `FIREBASE_CREDENTIALS_JSON` env var →
   `FIREBASE_CREDENTIALS_PATH` file → GCP Application Default Credentials
   (used automatically on Cloud Run). Local dev typically uses the file;
   production typically uses ADC via the attached service account.
-- **Order webhook:** confirming an order optionally POSTs its details to an
+- **Order webhooks:** two events -- `order.placed` (fired right after
+  checkout, while the order is pending) and `order.confirmed` (fired when
+  an admin confirms it) -- optionally POST the order's details to an
   admin-configured URL (Admin → Settings → Integrations) as a background
-  task — see `app/services/webhook_service.py`. This is a generic
-  integration point rather than a built-in WhatsApp/SMS integration, so it
-  isn't tied to one specific vendor; point it at a Zapier/Make/n8n workflow
-  or your own small service. Full payload shape and setup examples in
-  `DOCUMENTATION.md`.
+  task, so a slow/failing webhook never blocks checkout or confirmation --
+  see `app/services/webhook_service.py`. This is a generic integration
+  point rather than a built-in WhatsApp/SMS integration, so it isn't tied
+  to one specific vendor; point it at a Zapier/Make/n8n workflow or your
+  own small service. The payload also includes a WhatsApp support link and
+  an order-status URL (built from the `public_base_url` setting). Full
+  payload shape and setup examples in `DOCUMENTATION.md`.
 - **Contact details:** WhatsApp/phone/email/Instagram are admin-editable
   (part of the same `StoreSettings` document as branding) and surface on
   the public `/contact` page and site footer — any left blank simply don't

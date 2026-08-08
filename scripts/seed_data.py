@@ -1,8 +1,8 @@
 """
 Seed the Firestore catalog with a handful of sample categories and products
-spanning different variant shapes (color, size, no variant at all), so a
-freshly-configured environment has something realistic to look at
-immediately.
+spanning different variant shapes -- a single group, multiple independent
+groups together, and no variant at all -- so a freshly-configured
+environment has something realistic to look at immediately.
 
 Usage:
     python -m scripts.seed_data
@@ -33,40 +33,48 @@ SAMPLE_CATEGORIES = [
 
 SAMPLE_PRODUCTS = [
     {
+        # Multiple independent variant groups on one product: a customer
+        # picks one Size AND one Color.
         "name": "Classic Cotton T-Shirt",
         "description": "Soft, breathable cotton tee in a relaxed fit.",
         "category": "apparel",
         "price": 18.00,
         "stock": 30,
-        "variant_name": "Size",
-        "variant_options": ["S", "M", "L", "XL"],
+        "variant_groups": [
+            {"name": "Size", "options": ["S", "M", "L", "XL"]},
+            {"name": "Color", "options": ["Black", "White", "Navy"]},
+        ],
     },
     {
+        # Single variant group.
         "name": "Wireless Earbuds",
         "description": "Bluetooth earbuds with 20-hour battery life and charging case.",
         "category": "electronics",
         "price": 49.99,
         "stock": 15,
-        "variant_name": "Color",
-        "variant_options": ["Black", "White"],
+        "variant_groups": [{"name": "Color", "options": ["Black", "White"]}],
     },
     {
+        # No variant at all.
         "name": "Ceramic Coffee Mug",
         "description": "12oz stoneware mug, dishwasher and microwave safe.",
         "category": "home",
         "price": 14.00,
         "stock": 40,
-        "variant_name": None,
-        "variant_options": [],
+        "variant_groups": [],
     },
     {
-        "name": "Leather Wallet",
-        "description": "Slim bifold wallet in full-grain leather.",
+        # Three independent variant groups.
+        "name": "Canvas Tote Bag",
+        "description": "Heavy-duty canvas tote, available in a few sizes, colors, and fabric weights.",
         "category": "accessories",
-        "price": 35.00,
+        "price": 22.00,
         "stock": 0,
-        "variant_name": "Color",
-        "variant_options": ["Brown", "Black", "Tan"],
+        "variant_groups": [
+            {"name": "Size", "options": ["Small", "Large"]},
+            {"name": "Color", "options": ["Natural", "Black"]},
+            {"name": "Material", "options": ["Cotton Canvas", "Recycled Canvas"]},
+        ],
     },
 ]
 

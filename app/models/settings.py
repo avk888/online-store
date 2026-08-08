@@ -31,7 +31,10 @@ class StoreSettingsUpdate(BaseModel):
     instagram_url: Optional[str] = Field(None, max_length=200)
     currency_symbol: Optional[str] = Field(None, min_length=1, max_length=5)
     order_webhook_url: Optional[str] = Field(
-        None, max_length=500, description="POSTed with order details whenever an admin confirms an order"
+        None, max_length=500, description="POSTed with order details whenever an order is placed or confirmed"
+    )
+    public_base_url: Optional[str] = Field(
+        None, max_length=200, description="Live site URL (e.g. https://shop.example.com), used to build order-status links sent to webhooks"
     )
 
     @field_validator("whatsapp_number")
@@ -42,14 +45,14 @@ class StoreSettingsUpdate(BaseModel):
         digits = "".join(ch for ch in v if ch.isdigit())
         return digits or None
 
-    @field_validator("order_webhook_url")
+    @field_validator("order_webhook_url", "public_base_url")
     @classmethod
-    def validate_webhook_url(cls, v: Optional[str]) -> Optional[str]:
+    def validate_url(cls, v: Optional[str]) -> Optional[str]:
         if not v:
             return v
-        v = v.strip()
+        v = v.strip().rstrip("/")
         if not (v.startswith("https://") or v.startswith("http://")):
-            raise ValueError("Webhook URL must start with http:// or https://")
+            raise ValueError("URL must start with http:// or https://")
         return v
 
 
@@ -67,6 +70,7 @@ class StoreSettings(BaseModel):
     instagram_url: str = ""
     currency_symbol: str = "$"
     order_webhook_url: str = ""
+    public_base_url: str = ""
     updated_at: Optional[datetime] = None
 
     @property

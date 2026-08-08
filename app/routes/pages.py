@@ -63,7 +63,6 @@ def shop_page(
     request: Request,
     category: Optional[str] = None,
     search: Optional[str] = None,
-    variant: Optional[str] = None,
     page: int = 1,
 ):
     try:
@@ -76,7 +75,6 @@ def shop_page(
         result = list_products(
             category=category,
             search=search,
-            variant=variant,
             page=page,
             limit=settings.default_page_size,
         )
@@ -93,7 +91,6 @@ def shop_page(
         "categories": categories,
         "category": category,
         "search": search,
-        "variant": variant,
     }
     return templates.TemplateResponse(request, "products.html", context)
 

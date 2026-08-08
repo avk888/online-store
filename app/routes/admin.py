@@ -34,7 +34,6 @@ from app.services.order_service import (
     list_orders,
 )
 from app.services.product_service import (
-    InsufficientStockError,
     ProductNotFoundError,
     create_product,
     get_product,
@@ -168,11 +167,12 @@ def admin_confirm_order(
     order_id: str, background_tasks: BackgroundTasks, admin: Admin = Depends(require_admin_api)
 ) -> Order:
     """
-    Atomically deducts stock for every line item and marks the order
-    confirmed. If an order-confirmation webhook URL is configured (Admin ->
-    Settings), the order details are POSTed to it in the background --
-    see app/services/webhook_service.py -- so a slow/failing webhook never
-    delays or breaks this response.
+    Marks a pending order confirmed. Stock was already reserved when the
+    customer placed the order (see order_service.create_order), so this
+    doesn't touch stock -- it just flips the status. If an order webhook
+    URL is configured (Admin -> Settings), the "order.confirmed" event is
+    POSTed to it in the background -- see app/services/webhook_service.py
+    -- so a slow/failing webhook never delays or breaks this response.
     """
     try:
         order = confirm_order(order_id)
@@ -183,11 +183,6 @@ def admin_confirm_order(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")
     except InvalidOrderStateError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc))
-    except InsufficientStockError as exc:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"Not enough stock to confirm this order (requested {exc.requested}, available {exc.available}).",
-        )
     except Exception:
         logger.exception("Failed to confirm order %s", order_id)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not confirm the order right now.")
@@ -195,9 +190,10 @@ def admin_confirm_order(
 
 @router.put("/orders/{order_id}/cancel", response_model=Order)
 def admin_cancel_order(order_id: str, admin: Admin = Depends(require_admin_api)) -> Order:
+    """Cancels an order (from pending or confirmed) and restores stock for every line item."""
     try:
         order = cancel_order(order_id)
-        logger.info("Admin %s cancelled order %s", admin.email, order_id)
+        logger.info("Admin %s cancelled order %s (stock restored)", admin.email, order_id)
         return order
     except OrderNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")

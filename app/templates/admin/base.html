@@ -21,7 +21,8 @@
       <nav>
         <a href="/admin" class="admin-nav-link {% if request.url.path == '/admin' %}active{% endif %}">Dashboard</a>
         <a href="/admin/products" class="admin-nav-link {% if request.url.path.startswith('/admin/products') %}active{% endif %}">Products</a>
-        <a href="/admin/orders" class="admin-nav-link {% if request.url.path.startswith('/admin/orders') %}active{% endif %}">Orders</a>
+        <a href="/admin/orders/pending" class="admin-nav-link {% if request.url.path == '/admin/orders/pending' %}active{% endif %}">Pending Orders</a>
+        <a href="/admin/orders" class="admin-nav-link {% if request.url.path.startswith('/admin/orders') and request.url.path != '/admin/orders/pending' %}active{% endif %}">All Orders</a>
         <a href="/admin/settings" class="admin-nav-link {% if request.url.path.startswith('/admin/settings') %}active{% endif %}">Settings</a>
         <a href="/shop" class="admin-nav-link" target="_blank" rel="noopener">View storefront ↗</a>
       </nav>

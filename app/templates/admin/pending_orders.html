@@ -1,0 +1,83 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Pending Orders — Admin{% endblock %}
+
+{% block admin_content %}
+<div class="admin-page-header">
+  <div>
+    <p class="eyebrow mb-1">Fulfillment</p>
+    <h2 class="mb-0">Pending orders</h2>
+    <p class="text-body-secondary small mt-1 mb-0">
+      Stock for these orders is already reserved. Confirm once you've verified delivery details, or reject to
+      release the stock back to inventory.
+    </p>
+  </div>
+  <a href="/admin/orders" class="icon-action-btn">View all orders →</a>
+</div>
+
+{% if orders %}
+<div class="d-flex flex-column gap-3" id="pending-orders-list">
+  {% for order in orders %}
+  <div class="stat-card" data-order-id="{{ order.id }}" style="padding:1.25rem 1.5rem;">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+      <div>
+        <div class="fw-semibold font-display" style="font-size:1.05rem;">{{ order.customer.name }}</div>
+        <div class="small text-body-secondary">{{ order.customer.phone }}</div>
+        <div class="small text-body-secondary" style="max-width:360px;">{{ order.customer.address }}</div>
+      </div>
+      <div class="text-end">
+        <div class="price" style="font-size:1.2rem;">{{ order.total_amount|currency }}</div>
+        <div class="small text-body-secondary">Order {{ order.id }}</div>
+      </div>
+    </div>
+
+    <table class="admin-table mb-3">
+      <thead>
+        <tr><th>Item</th><th>Options</th><th>Qty</th><th>Line total</th></tr>
+      </thead>
+      <tbody>
+        {% for item in order.items %}
+        <tr>
+          <td>{{ item.product_name }}</td>
+          <td class="small text-body-secondary">{{ item.variant_display or "—" }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ (item.unit_price * item.quantity)|currency }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-accent js-confirm-order" data-order-id="{{ order.id }}">Confirm order</button>
+      <button type="button" class="btn btn-outline-accent js-cancel-order" data-order-id="{{ order.id }}">Reject &amp; restock</button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if total > limit %}
+<nav class="d-flex justify-content-center mt-4">
+  <ul class="pagination">
+    <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+      <a class="page-link" href="?{{ query_string(page=page-1) }}">Previous</a>
+    </li>
+    <li class="page-item disabled"><span class="page-link">Page {{ page }} of {{ ((total - 1) // limit) + 1 }}</span></li>
+    <li class="page-item {% if not has_next %}disabled{% endif %}">
+      <a class="page-link" href="?{{ query_string(page=page+1) }}">Next</a>
+    </li>
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="state-panel">
+  <div class="icon-mark">✅</div>
+  <h3>All caught up</h3>
+  <p class="text-body-secondary">No orders waiting on a decision right now.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/admin/pending_orders.js"></script>
+{% endblock %}

@@ -57,17 +57,17 @@
       <p class="text-body-secondary mb-4">{{ product.description }}</p>
 
       {% if product.stock > 0 %}
-      {% if product.variant_name and product.variant_options %}
-      <div class="mb-3">
-        <div class="eyebrow mb-2">Select {{ product.variant_name }}</div>
+      {% for group in product.variant_groups %}
+      <div class="mb-3 js-variant-group" data-group-name="{{ group.name }}">
+        <div class="eyebrow mb-2">Select {{ group.name }}</div>
         <div class="d-flex flex-wrap gap-2">
-          {% for opt in product.variant_options %}
-            <button type="button" class="swatch-chip js-variant-chip" data-variant="{{ opt }}">{{ opt }}</button>
+          {% for opt in group.options %}
+            <button type="button" class="swatch-chip js-variant-chip" data-group="{{ group.name }}" data-value="{{ opt }}">{{ opt }}</button>
           {% endfor %}
         </div>
-        <div id="pd-variant-error" class="text-danger small mt-2 d-none">Please select a {{ product.variant_name|lower }}.</div>
+        <div class="text-danger small mt-2 d-none js-variant-group-error">Please select a {{ group.name|lower }}.</div>
       </div>
-      {% endif %}
+      {% endfor %}
 
       <div class="mb-4">
         <div class="eyebrow mb-2">Quantity</div>

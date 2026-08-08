@@ -6,21 +6,23 @@ spec) and progress through a simple status lifecycle:
 
     pending --confirm--> confirmed
     pending --cancel-->  cancelled
+    confirmed --cancel--> cancelled
 
-Stock is intentionally NOT deducted at order-creation time -- only when an
-admin confirms the order (see services/order_service.py). This avoids
-holding stock hostage for orders that are never confirmed, while the
-confirm step performs an atomic, race-safe deduction.
+Stock is deducted atomically at ORDER PLACEMENT time (checkout), not at
+confirmation -- this reserves inventory the moment someone actually checks
+out, so the same last unit can't be "successfully" ordered by several
+concurrent shoppers. If an order is later cancelled (from pending OR from
+confirmed), its stock is restored. See services/order_service.py.
 
-`variant` is a free-form string matched against the product's own
-`variant_options` at order time (see order_service.create_order) rather
-than a fixed enum, since different products may use entirely different
-variant dimensions (size, color, format, ...) or none at all.
+`selected_variants` maps each of a product's variant group names to the
+value the customer picked for that group, e.g. {"Size": "M", "Color":
+"Red"} -- covering products with multiple independent variant dimensions,
+or none at all (empty dict).
 """
 
 from datetime import datetime
 from enum import Enum
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -35,7 +37,9 @@ class OrderItemInput(BaseModel):
     """What the customer's browser sends for each cart line item."""
 
     product_id: str = Field(..., min_length=1)
-    variant: Optional[str] = Field(None, max_length=100, description="Selected variant value, if the product has variants")
+    selected_variants: Dict[str, str] = Field(
+        default_factory=dict, description="Maps each variant group name to the selected value, e.g. {'Size': 'M'}"
+    )
     quantity: int = Field(..., gt=0, le=20)
 
 
@@ -51,6 +55,11 @@ class OrderItem(OrderItemInput):
     @property
     def line_total(self) -> float:
         return round(self.unit_price * self.quantity, 2)
+
+    @property
+    def variant_display(self) -> str:
+        """Human-readable summary, e.g. 'Size: M, Color: Red'. Empty string if no variants selected."""
+        return ", ".join(f"{name}: {value}" for name, value in self.selected_variants.items())
 
 
 class CustomerDetails(BaseModel):

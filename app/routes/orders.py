@@ -4,31 +4,41 @@ Public order endpoint. Corresponds to:
 
 Customers can only *create* orders (Cash on Delivery, per spec) -- they
 cannot list, view, confirm, or cancel orders. Those actions live under
-/admin/orders (added in the admin-panel stage).
+/admin/orders.
 """
 
 import logging
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 
 from app.models.order import Order, OrderCreate
 from app.services.order_service import create_order
 from app.services.product_service import InsufficientStockError, ProductNotFoundError
+from app.services.webhook_service import send_order_placed_webhook
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 
 @router.post("", response_model=Order, status_code=status.HTTP_201_CREATED)
-def place_order(payload: OrderCreate) -> Order:
+def place_order(payload: OrderCreate, background_tasks: BackgroundTasks) -> Order:
     """
     Submit a checkout. Validates every cart line against the live catalog
-    (active, correct variant, sufficient stock) before creating the order.
-    Stock is reserved only conceptually here -- actual deduction happens
-    when an admin confirms the order.
+    (active, correct variant selections, sufficient stock) and atomically
+    reserves (deducts) stock for every item as part of creating the order --
+    see order_service.create_order for why stock is reserved here rather
+    than deferred to admin confirmation.
+
+    If an order-confirmation webhook URL is configured (Admin -> Settings),
+    the "order.placed" event is sent in the background so an admin can be
+    notified immediately -- this never blocks or fails checkout, even if
+    the webhook delivery itself fails (it's a genuinely parallel process;
+    any error there is only logged, not surfaced to the customer).
     """
     try:
-        return create_order(payload)
+        order = create_order(payload)
+        background_tasks.add_task(send_order_placed_webhook, order)
+        return order
     except ProductNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

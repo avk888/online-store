@@ -6,10 +6,10 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".js-confirm-order").forEach((btn) => {
-    btn.addEventListener("click", () => handleAction(btn, "confirm", "Confirm this order and deduct stock?"));
+    btn.addEventListener("click", () => handleAction(btn, "confirm", "Confirm this order?"));
   });
   document.querySelectorAll(".js-cancel-order").forEach((btn) => {
-    btn.addEventListener("click", () => handleAction(btn, "cancel", "Cancel this order?"));
+    btn.addEventListener("click", () => handleAction(btn, "cancel", "Cancel this order and restock its items?"));
   });
 
   async function handleAction(btn, action, confirmMessage) {

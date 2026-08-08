@@ -84,9 +84,22 @@
     <input type="url" id="s-order-webhook-url" class="form-control" maxlength="500"
            placeholder="https://your-automation.example.com/webhook" value="{{ current_settings.order_webhook_url }}">
     <div class="form-text">
-      Optional. When an admin confirms an order, its details (customer name, phone, address, items, total) are
-      POSTed here as JSON — point this at a Zapier/Make/n8n workflow (or your own service) to trigger a WhatsApp
-      message, payment link, or anything else. Leave blank to disable. See DOCUMENTATION.md for the exact payload shape.
+      Optional. Fires twice per order: once the moment a customer checks out ("order.placed" — useful for
+      notifying you that a new order needs review), and again when you confirm it ("order.confirmed" — useful for
+      notifying the customer). Order details (customer name, phone, address, items, total) are POSTed here as
+      JSON — point this at a Zapier/Make/n8n workflow (or your own service) to trigger a WhatsApp message, payment
+      link, or anything else. Leave blank to disable. See DOCUMENTATION.md for the exact payload shape.
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label for="s-public-base-url">Public base URL</label>
+    <input type="url" id="s-public-base-url" class="form-control" maxlength="200"
+           placeholder="https://shop.example.com" value="{{ current_settings.public_base_url }}">
+    <div class="form-text">
+      Your live site's address (no trailing slash). Optional, but recommended if you use the webhook above — it's
+      used to build a working order-status link included in the webhook payload, so a customer can tap it to see
+      their order.
     </div>
   </div>
 
