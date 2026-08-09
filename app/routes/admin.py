@@ -35,8 +35,10 @@ from app.services.order_service import (
 )
 from app.services.product_service import (
     ProductNotFoundError,
+    ProductStillActiveError,
     create_product,
     get_product,
+    hard_delete_product,
     list_products,
     soft_delete_product,
     update_product,
@@ -121,6 +123,27 @@ def admin_delete_product(product_id: str, admin: Admin = Depends(require_admin_a
     except Exception:
         logger.exception("Failed to delete product %s", product_id)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not delete the product right now.")
+
+
+@router.delete("/products/{product_id}/permanent", status_code=status.HTTP_204_NO_CONTENT)
+def admin_hard_delete_product(product_id: str, admin: Admin = Depends(require_admin_api)) -> None:
+    """
+    Permanently removes an already-inactive product from Firestore. Only
+    allowed once a product is inactive (soft-deleted first) -- deliberately
+    a two-step process so a live product can't be wiped out in one click.
+    Safe for order history: orders snapshot product name/price at order
+    time, so past orders stay fully readable after this.
+    """
+    try:
+        hard_delete_product(product_id)
+        logger.info("Admin %s permanently deleted product %s", admin.email, product_id)
+    except ProductNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
+    except ProductStillActiveError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc))
+    except Exception:
+        logger.exception("Failed to permanently delete product %s", product_id)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not permanently delete the product right now.")
 
 
 # --- Image upload -----------------------------------------------------------

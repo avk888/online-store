@@ -290,12 +290,15 @@ time**, or create them manually up front. Manual is more reliable, so:
 
 1. Go to **Firestore Database → Indexes** tab → **Composite** sub-tab →
    **Create Index**.
-2. Create each of these five (repeat "Create Index" for each row):
+2. Create each of these seven (repeat "Create Index" for each row):
 
 | Collection ID | Fields (in order) | Query scope |
 |---|---|---|
 | `products` | `active` Ascending, `category` Ascending, `created_at` Descending | Collection |
+| `products` | `active` Ascending, `category` Ascending, `subcategory` Ascending, `created_at` Descending | Collection |
 | `products` | `active` Ascending, `name_lower` Ascending | Collection |
+| `products` | `active` Ascending, `category` Ascending, `name_lower` Ascending | Collection |
+| `products` | `active` Ascending, `category` Ascending, `subcategory` Ascending, `name_lower` Ascending | Collection |
 | `products` | `active` Ascending, `stock` Ascending | Collection |
 | `orders` | `status` Ascending, `created_at` Descending | Collection |
 
@@ -304,12 +307,24 @@ matching the exact field name and direction shown, then **Create**. Each
 index takes a minute or two to build — status shows "Building" then
 "Enabled" on the Indexes tab.
 
-**Alternative (lazier but works fine):** skip this step, use the live
-site normally, and whenever a filtered/sorted query needs an index it
-doesn't have yet, the app logs a Firestore error containing a direct
-"create this index" link — click it, it pre-fills everything, just click
-Create. You'll hit at most 4 of these across normal use (product listing,
-search, low-stock, order status filter).
+**This step matters more than it might look** — skipping it (or missing
+just one of these rows) doesn't cause a visible error on the storefront.
+Instead, the affected filter combination silently returns zero results
+(the query fails, the app catches the error, logs it, and shows an empty
+"no items match" state instead of crashing) — so a category filter that
+looks totally normal in the UI can quietly show nothing just because its
+matching index isn't built yet. If you ever see a filter that shows 0
+items despite active matching products existing, check **Cloud Run →
+Logs** for a Firestore error with a "create this index" link, or come back
+to this table and double-check every row was created and shows "Enabled".
+
+**Alternative (lazier but works fine):** skip creating them manually, use
+the live site normally, and whenever a filtered/sorted query needs an
+index it doesn't have yet, the app logs a Firestore error containing a
+direct "create this index" link — click it, it pre-fills everything, just
+click Create. You'll hit at most 7 of these across normal use (product
+listing, category+subcategory browsing, search, search combined with a
+category/subcategory filter, low-stock, order status filter).
 
 ---
 
@@ -436,6 +451,15 @@ step 4's three IAM roles landed on the right service account.
 **"The query requires an index" error** — either wait for step 8's
 indexes to finish "Building", or click the link in the error (it
 pre-fills a Create Index form).
+
+**A category (or category+search) filter on the shop page shows "No items
+match that" even though matching active products exist** — this is the
+same missing-index issue, just silent instead of a visible error: the app
+catches the failed query and shows an empty state rather than crashing.
+Check **Cloud Run → Logs** for a Firestore error mentioning an index, or
+re-check step 8's table — a category-only browse and a category+search
+combo each need their *own* index, so having one but not the other still
+breaks the missing combination.
 
 **Admin login says "not authorized for admin access"** — the Firebase
 sign-in worked, but step 9's Firestore document either wasn't created, has

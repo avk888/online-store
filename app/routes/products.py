@@ -19,14 +19,15 @@ router = APIRouter(prefix="/products", tags=["products"])
 
 @router.get("", response_model=ProductListResponse)
 def get_products(
-    category: Optional[str] = Query(None, description="Filter by category slug/name"),
+    category: Optional[str] = Query(None, description="Filter by category name"),
+    subcategory: Optional[str] = Query(None, description="Filter by subcategory name (nested under category)"),
     search: Optional[str] = Query(None, min_length=1, max_length=100, description="Search by product name"),
     page: int = Query(1, ge=1),
     limit: int = Query(settings.default_page_size, ge=1, le=settings.max_page_size),
 ) -> ProductListResponse:
-    """List active products with optional category/search filters."""
+    """List active products with optional category/subcategory/search filters."""
     try:
-        return list_products(category=category, search=search, page=page, limit=limit)
+        return list_products(category=category, subcategory=subcategory, search=search, page=page, limit=limit)
     except Exception:
         logger.exception("Failed to list products")
         raise HTTPException(

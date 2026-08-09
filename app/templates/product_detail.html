@@ -8,7 +8,10 @@
 
   <nav class="small mb-4">
     <a href="/shop">Shop</a> <span class="text-body-secondary">/</span>
-    <a href="/shop?category={{ product.category }}">{{ product.category|capitalize }}</a> <span class="text-body-secondary">/</span>
+    <a href="/shop?category={{ product.category|urlencode }}">{{ product.category }}</a> <span class="text-body-secondary">/</span>
+    {% if product.subcategory %}
+    <a href="/shop?category={{ product.category|urlencode }}&subcategory={{ product.subcategory|urlencode }}">{{ product.subcategory }}</a> <span class="text-body-secondary">/</span>
+    {% endif %}
     <span class="text-body-secondary">{{ product.name }}</span>
   </nav>
 
@@ -44,7 +47,7 @@
 
     <!-- Details -->
     <div class="col-lg-6">
-      <p class="eyebrow mb-2">{{ product.category }}</p>
+      <p class="eyebrow mb-2">{{ product.category }}{% if product.subcategory %} · {{ product.subcategory }}{% endif %}</p>
       <h1 class="mb-2" style="font-size:2rem;">{{ product.name }}</h1>
       <p class="price mb-3" style="font-size:1.4rem;">{{ product.price|currency }}</p>
 

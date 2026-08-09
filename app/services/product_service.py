@@ -51,13 +51,17 @@ def _collection():
 
 def list_products(
     category: Optional[str] = None,
+    subcategory: Optional[str] = None,
     search: Optional[str] = None,
     page: int = 1,
     limit: int = 12,
     include_inactive: bool = False,
 ) -> ProductListResponse:
     """
-    List products with optional category/search filters and pagination.
+    List products with optional category/subcategory/search filters and
+    pagination. `subcategory` is only meaningful alongside `category` (it's
+    a nested filter, not a standalone one) -- see
+    firestore.indexes.json for the composite index this combination needs.
 
     NOTE: Firestore's `.offset()` re-reads and discards skipped documents
     server-side, so it's fine for a storefront's shallow page depths but not
@@ -73,6 +77,8 @@ def list_products(
         query = query.where(filter=gcf.FieldFilter("active", "==", True))
     if category:
         query = query.where(filter=gcf.FieldFilter("category", "==", category))
+    if subcategory:
+        query = query.where(filter=gcf.FieldFilter("subcategory", "==", subcategory))
     if search:
         search_lower = search.strip().lower()
         query = (
@@ -137,6 +143,37 @@ def soft_delete_product(product_id: str) -> None:
         raise ProductNotFoundError(product_id)
     doc_ref.update({"active": False, "updated_at": utc_now()})
     logger.info("Soft-deleted product %s", product_id)
+
+
+class ProductStillActiveError(Exception):
+    """Raised when a hard delete is attempted on a still-active product."""
+
+
+def hard_delete_product(product_id: str) -> None:
+    """
+    Permanently removes the Firestore document. Only allowed once a
+    product is already inactive (soft-deleted) -- this is a deliberate
+    two-step process (deactivate, then permanently delete) so an admin
+    can't accidentally wipe out a live product in one click.
+
+    Safe with respect to past orders: OrderItem snapshots product name and
+    price at order time (see models/order.py), so it never depends on the
+    product document still existing -- historical orders remain fully
+    readable even after the product they reference is gone.
+    """
+    doc_ref = _collection().document(product_id)
+    snapshot = doc_ref.get()
+    if not snapshot.exists:
+        raise ProductNotFoundError(product_id)
+
+    data = snapshot.to_dict() or {}
+    if data.get("active"):
+        raise ProductStillActiveError(
+            f"Product {product_id} is still active -- deactivate it before permanently deleting."
+        )
+
+    doc_ref.delete()
+    logger.info("Permanently deleted product %s", product_id)
 
 
 def decrement_stock(product_id: str, quantity: int) -> None:
@@ -220,3 +257,28 @@ def list_distinct_categories(include_inactive: bool = False) -> List[str]:
             categories.add(category)
 
     return sorted(categories, key=str.lower)
+
+
+def list_distinct_subcategories(category: Optional[str] = None, include_inactive: bool = False) -> List[str]:
+    """
+    Same idea as list_distinct_categories, but for the (optional) nested
+    `subcategory` field. Pass `category` to scope results to just that
+    category's subcategories (e.g. for the shop page's nested filter, once
+    a category is already selected); omit it to get every subcategory in
+    use across the whole catalog (e.g. for the admin form's autocomplete).
+    """
+    query = _collection()
+    if not include_inactive:
+        query = query.where(filter=gcf.FieldFilter("active", "==", True))
+    if category:
+        query = query.where(filter=gcf.FieldFilter("category", "==", category))
+    query = query.select(["subcategory"])
+
+    subcategories = set()
+    for doc in query.stream():
+        data = doc.to_dict() or {}
+        subcategory = (data.get("subcategory") or "").strip()
+        if subcategory:
+            subcategories.add(subcategory)
+
+    return sorted(subcategories, key=str.lower)

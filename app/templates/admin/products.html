@@ -42,7 +42,7 @@
         </div>
       </td>
       <td class="fw-semibold">{{ product.name }}</td>
-      <td class="category-label">{{ product.category }}</td>
+      <td class="category-label">{{ product.category }}{% if product.subcategory %}<br><span class="text-body-secondary">{{ product.subcategory }}</span>{% endif %}</td>
       <td>{{ product.price|currency }}</td>
       <td>{{ product.stock }}</td>
       <td>
@@ -55,6 +55,8 @@
           <a href="/admin/products/{{ product.id }}/edit" class="icon-action-btn">Edit</a>
           {% if product.active %}
           <button type="button" class="icon-action-btn danger js-delete-product" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}">Delete</button>
+          {% else %}
+          <button type="button" class="icon-action-btn danger js-hard-delete-product" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}">Delete permanently</button>
           {% endif %}
         </div>
       </td>

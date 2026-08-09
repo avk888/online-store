@@ -121,6 +121,14 @@ show up as two separate filter chips. Use the suggestions dropdown when
 editing/adding a product to reuse an existing category exactly rather than
 retyping it, to keep your filter list clean.
 
+There's also an optional **Subcategory** field, nested under Category —
+e.g. Category `"Electronics"` with Subcategory `"Audio"` or
+`"Cables & Chargers"`. It works the same way (free text, no separate
+management page, autocomplete suggestions), and the Shop page only shows a
+Subcategory filter once a visitor has already picked a Category — it's a
+narrowing filter, not a standalone one. Leave it blank if a product doesn't
+need it.
+
 ### Variants (optional, and you can combine several)
 
 A product can have **zero, one, or several independent variant groups** —
@@ -148,6 +156,26 @@ Blue still has plenty"), list them as **separate products** instead (e.g.
 stock is built (see the "Variants" note in `README.md`'s extension points).
 
 Click **Create product** when done. It's live on the storefront immediately.
+
+### Removing a product — two steps, on purpose
+
+There are two distinct actions, and they're kept separate deliberately so
+a live product can never be permanently wiped out in one accidental click:
+
+1. **Delete** (on an active product) — this is a *soft* delete: it marks
+   the product inactive and hides it from the storefront immediately, but
+   the record itself is kept. Past orders that included this product stay
+   fully intact (they keep their own snapshot of the name and price, so
+   they never depend on the product record still existing).
+2. **Delete permanently** (only available once a product is already
+   inactive) — this actually removes the product record from the
+   database. Use this to clean up test/duplicate entries you don't need
+   any history for. This cannot be undone.
+
+So to fully remove a test product: click **Delete** first (if it's still
+active), then find it again in the products list — it'll now show a
+**Delete permanently** button in place of the regular Delete — and click
+that.
 
 ---
 
@@ -382,6 +410,8 @@ communicates with customers.
 | Add a product | Admin → Products → Add product |
 | Give a product multiple options (Size + Color + Material, etc.) | Product form → "+ Add variant group" (repeat per group) |
 | Hide a product without deleting it | Edit product → uncheck "Visible in storefront" |
+| Remove a product entirely (test data, duplicates) | Delete it first (deactivates), then Delete permanently on the now-inactive product |
+| Filter products by category and a nested subcategory | Product form → Category + optional Subcategory fields |
 | Update stock | Edit product → change Stock quantity to the new total |
 | See which products are running low | Admin dashboard → Low stock section |
 | Work through orders needing a decision | Admin → Pending Orders |

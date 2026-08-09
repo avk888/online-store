@@ -45,19 +45,20 @@
     <textarea id="s-footer-about" class="form-control" rows="2" maxlength="400">{{ current_settings.footer_about }}</textarea>
   </div>
 
-  <div class="row g-3">
-    <div class="col-md-6">
-      <label for="s-contact-email">Contact email</label>
-      <input type="email" id="s-contact-email" class="form-control" maxlength="150" value="{{ current_settings.contact_email }}">
-    </div>
-    <div class="col-md-3">
-      <label for="s-contact-phone">Contact phone</label>
-      <input type="text" id="s-contact-phone" class="form-control" maxlength="40" value="{{ current_settings.contact_phone }}">
-    </div>
-    <div class="col-md-3">
-      <label for="s-currency-symbol">Currency symbol</label>
-      <input type="text" id="s-currency-symbol" class="form-control" required maxlength="5" value="{{ current_settings.currency_symbol }}">
-    </div>
+  <div class="mb-3">
+    <label for="s-contact-email">Contact email</label>
+    <input type="email" id="s-contact-email" class="form-control" maxlength="150" value="{{ current_settings.contact_email }}">
+  </div>
+
+  <div class="mb-3">
+    <label for="s-contact-phone">Contact phone</label>
+    <input type="text" id="s-contact-phone" class="form-control" maxlength="40" value="{{ current_settings.contact_phone }}">
+  </div>
+
+  <div class="mb-3">
+    <label for="s-currency-symbol">Currency symbol</label>
+    <input type="text" id="s-currency-symbol" class="form-control" required maxlength="5" style="max-width:120px;" value="{{ current_settings.currency_symbol }}">
+    <div class="form-text">Shown in front of every price on the site, e.g. <code>$</code>, <code>€</code>, <code>₹</code>.</div>
   </div>
 
   <div class="section-divider" style="margin:2rem 0 1.25rem;"><span class="eyebrow">Contact &amp; social</span></div>

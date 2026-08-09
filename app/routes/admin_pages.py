@@ -26,6 +26,7 @@ from app.services.product_service import (
     ProductNotFoundError,
     get_product,
     list_distinct_categories,
+    list_distinct_subcategories,
     list_products,
 )
 from app.services.order_service import list_orders
@@ -101,10 +102,21 @@ def admin_new_product_page(request: Request, admin: Admin = Depends(require_admi
     except Exception:
         logger.exception("Failed to load categories for new-product page")
         categories = []
+    try:
+        subcategories = list_distinct_subcategories(include_inactive=True)
+    except Exception:
+        logger.exception("Failed to load subcategories for new-product page")
+        subcategories = []
     return templates.TemplateResponse(
         request,
         "admin/product_form.html",
-        {"admin": admin, "product": None, "product_json": "null", "categories": categories},
+        {
+            "admin": admin,
+            "product": None,
+            "product_json": "null",
+            "categories": categories,
+            "subcategories": subcategories,
+        },
     )
 
 
@@ -123,12 +135,23 @@ def admin_edit_product_page(request: Request, product_id: str, admin: Admin = De
     except Exception:
         logger.exception("Failed to load categories for edit-product page")
         categories = []
+    try:
+        subcategories = list_distinct_subcategories(include_inactive=True)
+    except Exception:
+        logger.exception("Failed to load subcategories for edit-product page")
+        subcategories = []
 
     product_json = json.dumps(product.model_dump(mode="json"), default=str).replace("</", "<\\/")
     return templates.TemplateResponse(
         request,
         "admin/product_form.html",
-        {"admin": admin, "product": product, "product_json": product_json, "categories": categories},
+        {
+            "admin": admin,
+            "product": product,
+            "product_json": product_json,
+            "categories": categories,
+            "subcategories": subcategories,
+        },
     )
 
 

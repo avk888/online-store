@@ -26,6 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const nameInput = document.getElementById("pf-name");
   const categoryInput = document.getElementById("pf-category");
+  const subcategoryInput = document.getElementById("pf-subcategory");
   const descriptionInput = document.getElementById("pf-description");
   const priceInput = document.getElementById("pf-price");
   const stockInput = document.getElementById("pf-stock");
@@ -49,6 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (existingProduct) {
     nameInput.value = existingProduct.name;
     categoryInput.value = existingProduct.category;
+    subcategoryInput.value = existingProduct.subcategory || "";
     descriptionInput.value = existingProduct.description || "";
     priceInput.value = existingProduct.price;
     stockInput.value = existingProduct.stock;
@@ -274,6 +276,7 @@ document.addEventListener("DOMContentLoaded", () => {
       name: nameInput.value.trim(),
       description: descriptionInput.value.trim(),
       category: categoryInput.value.trim(),
+      subcategory: subcategoryInput.value.trim(),
       price: parseFloat(priceInput.value),
       stock: parseInt(stockInput.value, 10),
       variant_groups: cleanedGroups,

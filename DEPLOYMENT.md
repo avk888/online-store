@@ -338,7 +338,7 @@ This applies:
   this app only ever talks to Firestore server-side through the Admin SDK
 
 **Verify** at https://console.firebase.google.com → your project →
-Firestore Database → Indexes tab — you should see 5 composite indexes,
+Firestore Database → Indexes tab — you should see 7 composite indexes,
 each showing status **"Enabled"** (may briefly show "Building" for a
 minute after first deploy).
 
@@ -524,6 +524,14 @@ with an actual permission error, double check step 4's IAM bindings.
 **Firestore queries fail with "The query requires an index"** — the index
 deploy (step 8) is still building, or was skipped. Check the Firestore
 console's Indexes tab; wait for "Enabled" status.
+
+**A category filter on the shop page shows "No items match that" even
+though matching active products exist** — same root cause as above, just
+silent: the app catches the failed query rather than crashing, so it looks
+like an empty result instead of an error. Check Cloud Run's logs for a
+Firestore index error, and confirm all 7 rows in `firestore.indexes.json`
+deployed and show "Enabled" — a category-only browse and a
+category+search combo each need their own index.
 
 **Admin login fails with "This account is not authorized for admin
 access"** — the Firebase Auth sign-in succeeded, but step 9 (granting

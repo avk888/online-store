@@ -19,7 +19,13 @@ from fastapi.responses import HTMLResponse
 
 from app.config import settings
 from app.services.order_service import OrderNotFoundError, get_order
-from app.services.product_service import ProductNotFoundError, get_product, list_distinct_categories, list_products
+from app.services.product_service import (
+    ProductNotFoundError,
+    get_product,
+    list_distinct_categories,
+    list_distinct_subcategories,
+    list_products,
+)
 from app.template_engine import templates
 
 logger = logging.getLogger(__name__)
@@ -61,6 +67,7 @@ def home_page(request: Request):
 def shop_page(
     request: Request,
     category: Optional[str] = None,
+    subcategory: Optional[str] = None,
     search: Optional[str] = None,
     page: int = 1,
 ):
@@ -70,16 +77,43 @@ def shop_page(
         logger.exception("Failed to load categories for shop page")
         categories = []
 
+    # Subcategory filter chips only make sense once a category is picked --
+    # otherwise you'd be mixing subcategories from unrelated categories.
+    subcategories: list = []
+    if category:
+        try:
+            subcategories = list_distinct_subcategories(category=category)
+        except Exception:
+            logger.exception("Failed to load subcategories for shop page")
+            subcategories = []
+
+    # Subcategory only makes sense nested under a category -- both in the
+    # UI (mixing subcategories from different categories would be
+    # confusing) and in Firestore (the composite index only covers the
+    # category+subcategory combination, not subcategory alone).
+    if not category:
+        subcategory = None
+
+    catalog_error = False
     try:
         result = list_products(
             category=category,
+            subcategory=subcategory,
             search=search,
             page=page,
             limit=settings.default_page_size,
         )
     except Exception:
-        logger.exception("Failed to load products for shop page")
+        # Log with full context (category/subcategory/search) since the
+        # most common cause is a missing Firestore composite index for
+        # this specific filter combination -- the exception message
+        # includes a direct "create this index" console link.
+        logger.exception(
+            "Failed to load products for shop page (category=%r, subcategory=%r, search=%r)",
+            category, subcategory, search,
+        )
         result = None
+        catalog_error = True
 
     context = {
         "products": result.items if result else [],
@@ -87,8 +121,11 @@ def shop_page(
         "page": result.page if result else page,
         "limit": result.limit if result else settings.default_page_size,
         "has_next": result.has_next if result else False,
+        "catalog_error": catalog_error,
         "categories": categories,
+        "subcategories": subcategories,
         "category": category,
+        "subcategory": subcategory,
         "search": search,
     }
     return templates.TemplateResponse(request, "products.html", context)

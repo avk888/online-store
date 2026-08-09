@@ -9,7 +9,7 @@
     <div>
       <p class="eyebrow mb-2">Shop</p>
       <h2 class="mb-0">
-        {% if search %}Results for “{{ search }}”{% elif category %}{{ category|capitalize }}{% else %}All products{% endif %}
+        {% if search %}Results for “{{ search }}”{% elif subcategory %}{{ category }} — {{ subcategory }}{% elif category %}{{ category }}{% else %}All products{% endif %}
       </h2>
     </div>
     <div class="text-body-secondary small">{{ total }} item{{ 's' if total != 1 else '' }}</div>
@@ -29,6 +29,20 @@
           {% endfor %}
         </div>
       </div>
+
+      {% if category and subcategories %}
+      <div class="mb-4">
+        <div class="eyebrow mb-2">Subcategory</div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/shop?category={{ category|urlencode }}{% if search %}&search={{ search|urlencode }}{% endif %}"
+             class="swatch-chip {% if not subcategory %}active{% endif %}">All {{ category }}</a>
+          {% for sub in subcategories %}
+            <a href="/shop?category={{ category|urlencode }}&subcategory={{ sub|urlencode }}{% if search %}&search={{ search|urlencode }}{% endif %}"
+               class="swatch-chip {% if subcategory == sub %}active{% endif %}">{{ sub }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
 
       {% if category or search %}
         <a href="/shop" class="btn btn-outline-accent btn-sm w-100">Clear filters</a>
@@ -63,9 +77,15 @@
 
       {% else %}
       <div class="state-panel">
+        {% if catalog_error %}
+        <div class="icon-mark">⚠️</div>
+        <h3>This filter hit a snag</h3>
+        <p class="text-body-secondary">Something went wrong loading this view — it's likely temporary. Try again, or view everything below.</p>
+        {% else %}
         <div class="icon-mark">🔍</div>
         <h3>No items match that</h3>
         <p class="text-body-secondary">Try clearing a filter or searching a different term.</p>
+        {% endif %}
         <a href="/shop" class="btn btn-outline-accent mt-2">View all products</a>
       </div>
       {% endif %}

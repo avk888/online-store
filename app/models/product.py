@@ -58,6 +58,7 @@ class ProductBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     description: str = Field("", max_length=4000)
     category: str = Field(..., min_length=1, max_length=100)
+    subcategory: str = Field("", max_length=100, description="Optional, nested under category (e.g. category='Books', subcategory='Fiction')")
     price: float = Field(..., gt=0, description="Price in the store's base currency")
     stock: int = Field(..., ge=0)
     variant_groups: List[VariantGroup] = Field(
@@ -102,6 +103,7 @@ class ProductUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = Field(None, max_length=4000)
     category: Optional[str] = Field(None, min_length=1, max_length=100)
+    subcategory: Optional[str] = Field(None, max_length=100)
     price: Optional[float] = Field(None, gt=0)
     stock: Optional[int] = Field(None, ge=0)
     variant_groups: Optional[List[VariantGroup]] = Field(None, max_length=MAX_VARIANT_GROUPS)
@@ -124,13 +126,13 @@ class Product(ProductBase):
         "json_schema_extra": {
             "example": {
                 "id": "abc123",
-                "name": "Classic Cotton T-Shirt",
-                "description": "Soft, breathable cotton tee.",
-                "category": "apparel",
-                "price": 18.00,
+                "name": "Wireless Headphones",
+                "description": "Over-ear headphones with active noise cancellation.",
+                "category": "Electronics",
+                "subcategory": "Headphones",
+                "price": 89.99,
                 "stock": 30,
                 "variant_groups": [
-                    {"name": "Size", "options": ["S", "M", "L"]},
                     {"name": "Color", "options": ["Black", "White"]},
                 ],
                 "image_urls": ["https://storage.googleapis.com/.../img1.jpg"],

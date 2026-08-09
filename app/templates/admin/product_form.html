@@ -15,15 +15,22 @@
 
 <form id="product-form" style="max-width:720px;">
   <div class="row g-3">
-    <div class="col-md-8">
+    <div class="col-md-6">
       <label for="pf-name">Name</label>
       <input type="text" id="pf-name" class="form-control" required maxlength="200">
     </div>
-    <div class="col-md-4">
+    <div class="col-md-3">
       <label for="pf-category">Category</label>
       <input type="text" id="pf-category" class="form-control" required maxlength="100" list="pf-category-options">
       <datalist id="pf-category-options">
         {% for cat in categories %}<option value="{{ cat }}">{% endfor %}
+      </datalist>
+    </div>
+    <div class="col-md-3">
+      <label for="pf-subcategory">Subcategory <span class="text-body-secondary fw-normal">(optional)</span></label>
+      <input type="text" id="pf-subcategory" class="form-control" maxlength="100" list="pf-subcategory-options">
+      <datalist id="pf-subcategory-options">
+        {% for sub in subcategories %}<option value="{{ sub }}">{% endfor %}
       </datalist>
     </div>
   </div>

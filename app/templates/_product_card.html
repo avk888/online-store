@@ -13,7 +13,7 @@
     {% endif %}
   </div>
   <div class="body">
-    <div class="category-label">{{ product.category }}</div>
+    <div class="category-label">{{ product.category }}{% if product.subcategory %} · {{ product.subcategory }}{% endif %}</div>
     <div class="name">{{ product.name }}</div>
     <div class="price">{{ product.price|currency }}</div>
   </div>
