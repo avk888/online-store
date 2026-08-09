@@ -23,7 +23,7 @@
       <label for="pf-category">Category</label>
       <input type="text" id="pf-category" class="form-control" required maxlength="100" list="pf-category-options">
       <datalist id="pf-category-options">
-        {% for cat in categories %}<option value="{{ cat.name }}">{% endfor %}
+        {% for cat in categories %}<option value="{{ cat }}">{% endfor %}
       </datalist>
     </div>
   </div>

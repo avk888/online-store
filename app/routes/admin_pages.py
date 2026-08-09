@@ -22,10 +22,14 @@ from app.dependencies import get_current_admin, require_admin_page
 from app.models.admin import Admin
 from app.models.order import OrderStatus
 from app.services.dashboard_service import get_dashboard_stats
-from app.services.category_service import list_categories
+from app.services.product_service import (
+    ProductNotFoundError,
+    get_product,
+    list_distinct_categories,
+    list_products,
+)
 from app.services.order_service import list_orders
 from app.services.settings_service import get_settings as get_store_settings
-from app.services.product_service import ProductNotFoundError, get_product, list_products
 from app.template_engine import templates
 
 logger = logging.getLogger(__name__)
@@ -93,7 +97,7 @@ def admin_products_page(
 @router.get("/products/new", response_class=HTMLResponse)
 def admin_new_product_page(request: Request, admin: Admin = Depends(require_admin_page)):
     try:
-        categories = list_categories(include_inactive=True)
+        categories = list_distinct_categories(include_inactive=True)
     except Exception:
         logger.exception("Failed to load categories for new-product page")
         categories = []
@@ -115,7 +119,7 @@ def admin_edit_product_page(request: Request, product_id: str, admin: Admin = De
         return templates.TemplateResponse(request, "404.html", {}, status_code=503)
 
     try:
-        categories = list_categories(include_inactive=True)
+        categories = list_distinct_categories(include_inactive=True)
     except Exception:
         logger.exception("Failed to load categories for edit-product page")
         categories = []

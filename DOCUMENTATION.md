@@ -110,6 +110,17 @@ Fill in:
 | **Variants** *(optional, can add several)* | See below |
 | **Images** | Drag and drop, or click to browse. Every image is automatically resized and compressed server-side — upload whatever you have, don't worry about pre-resizing |
 
+### How categories work
+
+There's no separate "manage categories" page — whatever you type into a
+product's **Category** field automatically becomes a filter option on the
+Shop page and appears in the datalist suggestions the next time you add a
+product. That means **spelling and capitalization matter**: `"Books"` and
+`"books"` (or `"Book"`) are treated as two different categories and will
+show up as two separate filter chips. Use the suggestions dropdown when
+editing/adding a product to reuse an existing category exactly rather than
+retyping it, to keep your filter list clean.
+
 ### Variants (optional, and you can combine several)
 
 A product can have **zero, one, or several independent variant groups** —

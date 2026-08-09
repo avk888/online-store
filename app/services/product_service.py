@@ -196,3 +196,27 @@ def low_stock_products(threshold: int) -> List[Product]:
         .order_by("stock")
     )
     return [Product(**doc_to_dict(d)) for d in query.stream()]
+
+
+def list_distinct_categories(include_inactive: bool = False) -> List[str]:
+    """
+    Categories aren't a separately-managed collection -- whatever string an
+    admin types into a product's Category field *is* the category. This
+    scans products (projecting only the `category` field to keep reads
+    cheap) and returns the sorted set of distinct values currently in use,
+    so the shop page's filter and the product form's autocomplete always
+    match reality with no separate "manage categories" step required.
+    """
+    query = _collection()
+    if not include_inactive:
+        query = query.where(filter=gcf.FieldFilter("active", "==", True))
+    query = query.select(["category"])
+
+    categories = set()
+    for doc in query.stream():
+        data = doc.to_dict() or {}
+        category = (data.get("category") or "").strip()
+        if category:
+            categories.add(category)
+
+    return sorted(categories, key=str.lower)

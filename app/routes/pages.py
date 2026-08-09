@@ -18,9 +18,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from app.config import settings
-from app.services.category_service import list_categories
 from app.services.order_service import OrderNotFoundError, get_order
-from app.services.product_service import ProductNotFoundError, get_product, list_products
+from app.services.product_service import ProductNotFoundError, get_product, list_distinct_categories, list_products
 from app.template_engine import templates
 
 logger = logging.getLogger(__name__)
@@ -40,7 +39,7 @@ def _safe_json_for_script_tag(data: dict) -> str:
 @router.get("/", response_class=HTMLResponse)
 def home_page(request: Request):
     try:
-        categories = list_categories()
+        categories = list_distinct_categories()
     except Exception:
         logger.exception("Failed to load categories for home page")
         categories = []
@@ -66,7 +65,7 @@ def shop_page(
     page: int = 1,
 ):
     try:
-        categories = list_categories()
+        categories = list_distinct_categories()
     except Exception:
         logger.exception("Failed to load categories for shop page")
         categories = []

@@ -69,7 +69,7 @@ app/
   static/css, static/js   # storefront + admin assets
 scripts/
   create_admin.py         # grant admin-panel access to a Firebase user
-  seed_data.py             # sample categories/products for local dev
+  seed_data.py             # sample products for local dev
 firestore.indexes.json    # composite indexes, deployable via Firebase CLI
 firestore.rules            # locks Firestore to server-only access
 firebase.json               # ties the two files above together for `firebase deploy`
@@ -234,7 +234,7 @@ They can then sign in at `/admin/login` with that email/password.
 python -m scripts.seed_data
 ```
 
-Adds a few sample categories and products (spanning a sized item, a
+Adds a few sample products (spanning a sized item, a
 colored item, and a plain no-variant item) so the storefront isn't empty.
 
 ## 5. Set your store's branding
